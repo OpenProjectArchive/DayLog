@@ -1,0 +1,73 @@
+{
+  "expo": {
+    "name": "Daylog",
+    "slug": "daylog",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "daylog",
+    "userInterfaceStyle": "automatic",
+    "locales": { "ko": "./locales/ko.json", "en": "./locales/en.json" },
+    "ios": {
+      "bundleIdentifier": "com.daylog.app",
+      "supportsTablet": true,
+      "usesAppleSignIn": true,
+      "icon": {
+        "light": "./assets/images/icon.png",
+        "dark": "./assets/images/icon-dark.png",
+        "tinted": "./assets/images/icon-tinted.png"
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true,
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.daylog.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#5B6FD6",
+        "foregroundImage": "./assets/images/android-foreground.png",
+        "monochromeImage": "./assets/images/android-monochrome.png"
+      },
+      "blockedPermissions": ["android.permission.WRITE_CALENDAR"]
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash.png",
+          "imageWidth": 96,
+          "backgroundColor": "#FFFFFF",
+          "dark": { "image": "./assets/images/splash-dark.png", "backgroundColor": "#181B26" }
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Shows the events from your phone's calendar beside your plans.",
+          "remindersPermission": false
+        }
+      ],
+      ["expo-notifications", { "icon": "./assets/images/notification.png", "color": "#5B6FD6", "defaultChannel": "reminders" }],
+      ["expo-secure-store", { "faceIDPermission": false }],
+      "expo-apple-authentication",
+      "expo-localization",
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCalendarsUsageDescription": "Shows the events from your phone's calendar beside your plans.",
+    "NSCalendarsFullAccessUsageDescription": "Shows the events from your phone's calendar beside your plans."
+  }
+}

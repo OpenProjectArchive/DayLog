@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCalendarsUsageDescription": "휴대폰 캘린더의 일정을 Daylog 시간표에 함께 보여줘요.",
+    "NSCalendarsFullAccessUsageDescription": "휴대폰 캘린더의 일정을 Daylog 시간표에 함께 보여줘요."
+  }
+}

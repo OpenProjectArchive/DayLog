@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="할 일과 시간표, 습관과 기록을 하루 한 장에. Make every day yours." />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181B26" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Daylog" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <style id="expo-reset">
+      html, body { height: 100%; margin: 0; }
+      html { background: #fff; -webkit-text-size-adjust: 100%; }
+      @media (prefers-color-scheme: dark) { html { background: #181B26; } }
+      body { overflow: hidden; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+      #root {
+        display: flex; flex: 1; height: 100%; box-sizing: border-box;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      /* Fields show focus with their own border */
+      input, textarea { outline-style: none; }
+      /* Slim, quiet scrollbars */
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: rgba(128, 134, 160, 0.32); border: 3px solid transparent; border-radius: 5px; background-clip: padding-box; }
+      ::-webkit-scrollbar-thumb:hover { background-color: rgba(128, 134, 160, 0.55); }
+      @supports not selector(::-webkit-scrollbar) {
+        * { scrollbar-width: thin; scrollbar-color: rgba(128, 134, 160, 0.35) transparent; }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Daylog needs JavaScript to run.</noscript>
+    <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+        addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+      }
+    </script>
+  </body>
+</html>

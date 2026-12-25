@@ -1,0 +1,20 @@
+# For `supabase functions deploy` and `supabase start`. Hosted projects take their sign-in settings
+# from the dashboard.
+project_id = "daylog"
+
+[auth]
+site_url = "http://localhost:8081"
+additional_redirect_urls = ["daylog://**", "exp://**"]
+
+[auth.email]
+enable_signup = true
+otp_length = 6
+
+[functions.ai-planner]
+verify_jwt = true
+
+[functions.notify]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
