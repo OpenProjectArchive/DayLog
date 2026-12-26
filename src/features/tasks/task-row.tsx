@@ -10,7 +10,7 @@ import { haptic } from '@/hooks/haptics';
 import { useFormat, useT } from '@/i18n';
 import { addDays } from '@/lib/date';
 import { pointerKind } from '@/lib/pointer';
-import { moveItem, toggleDone } from '@/stores/actions';
+import { moveItem, toggleDone, toggleStep } from '@/stores/actions';
 import { useData } from '@/stores/data';
 import { openSheet, showToast } from '@/stores/ui';
 import { radius, useTheme } from '@/theme';
@@ -24,6 +24,9 @@ export function TaskRow({ item, showDate, wide }: { item: DayItem; showDate?: bo
   const t = useT();
   const f = useFormat();
   const [hovered, setHovered] = useState(false);
+  const [open, setOpen] = useState(false);
+  const { steps } = item.task;
+  const stepsDone = steps.filter((s) => item.stepsDone.includes(s.id)).length;
   const color = cat(useData((s) => s.tables.categories[item.task.categoryId]?.color));
   const goal = useData((s) => (item.task.goalId ? s.tables.goals[item.task.goalId] : undefined));
 
@@ -95,6 +98,23 @@ export function TaskRow({ item, showDate, wide }: { item: DayItem; showDate?: bo
               </Text>
             </Pressable>
           )}
+          {steps.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t('steps')}, ${t('doneOf', { done: stepsDone, total: steps.length })}`}
+              accessibilityState={{ expanded: open }}
+              aria-expanded={open}
+              hitSlop={8}
+              onPress={() => setOpen(!open)}
+              style={({ hovered: on }) => [styles.steps, { backgroundColor: on || open ? c.line : c.sunken }]}>
+              <Text variant="micro" tone="ink2" tabular>
+                {stepsDone}/{steps.length}
+              </Text>
+              <View style={open && { transform: [{ rotate: '180deg' }] }}>
+                <Icon name="down" size={11} color={c.ink3} weight={2.4} />
+              </View>
+            </Pressable>
+          )}
           {wide && (time || icons) && (
             <View style={[styles.meta, { pointerEvents: 'none' }]}>
               {icons}
@@ -107,6 +127,28 @@ export function TaskRow({ item, showDate, wide }: { item: DayItem; showDate?: bo
           )}
         </View>
       </Draggable>
+      {open &&
+        steps.map((step) => {
+          const done = item.stepsDone.includes(step.id);
+          return (
+            <Pressable
+              key={step.id}
+              accessibilityRole="checkbox"
+              accessibilityLabel={step.title}
+              accessibilityState={{ checked: done }}
+              aria-checked={done}
+              onPress={() => {
+                haptic.tick();
+                toggleStep(item, step.id);
+              }}
+              style={({ hovered: on }) => [styles.step, on && { backgroundColor: c.hover }]}>
+              <Check quiet done={done} color={color} size={17} />
+              <Text variant="body" tone={done ? 'ink3' : 'ink2'} style={{ flex: 1 }}>
+                {step.title}
+              </Text>
+            </Pressable>
+          );
+        })}
     </Animated.View>
   );
 }
@@ -115,5 +157,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: 10, marginHorizontal: -10, borderRadius: radius.md },
   text: { flex: 1, minHeight: 46, justifyContent: 'center', gap: 1, paddingVertical: 7, borderRadius: 6 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  steps: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, height: 24, borderRadius: 6 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 38, marginLeft: 24, paddingLeft: 10, paddingRight: 10, paddingVertical: 5, borderRadius: radius.md },
   later: { paddingHorizontal: 9, height: 26, borderRadius: 6, justifyContent: 'center' },
 });

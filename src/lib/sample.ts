@@ -1,8 +1,8 @@
-import type { Friend } from '@/stores/social';
+import type { Focusing, Friend, SharedHabit } from '@/stores/social';
 import type { CategoryColor } from '@/theme/tokens';
 import type { Collections, CollectionName, DateKey, Minutes, Mood, Recurrence, Synced, Tables } from '@/types';
 
-import { addDays, dateAt, nowMinutes, weekdayOf } from './date';
+import { range, addDays, dateAt, nowMinutes, weekdayOf } from './date';
 import { habitLogId, occurrenceId } from './day';
 import { SLOTS, type Strip } from './strip';
 
@@ -47,6 +47,14 @@ const past: Record<string, Line[]> = {
   ],
 };
 
+/** How long some of these really take, against their plan. */
+const pace: Record<string, number> = {
+  'Read three related papers': 1.45,
+  'Rewrite the introduction': 1.3,
+  'Check experiment logs': 0.65,
+  'Work through the problem set': 1.2,
+};
+
 const good: Line[] = [
   ['막혔던 코드가 드디어 돌아갔다.', 'The code I was stuck on finally ran.'],
   ['점심에 오래 걸었더니 오후가 가벼웠다.', 'A long walk at lunch made the afternoon light.'],
@@ -70,7 +78,7 @@ export function sampleTables(today: DateKey, language: Lang, now: Minutes = nowM
 
   const tables: Tables = {
     categories: {}, tasks: {}, occurrences: {}, goals: {}, milestones: {},
-    habits: {}, habitLogs: {}, focusSessions: {}, reflections: {},
+    habits: {}, habitLogs: {}, focusSessions: {}, reflections: {}, routines: {},
   };
   const put = <K extends CollectionName>(name: K, id: string, body: Omit<Collections[K], keyof Synced>) => {
     (tables[name] as Record<string, unknown>)[id] = { ...body, id, updatedAt: at, deletedAt: null };
@@ -92,9 +100,10 @@ export function sampleTables(today: DateKey, language: Lang, now: Minutes = nowM
     categoryId: string,
     date: DateKey,
     start: Minutes | null,
-    options: { duration?: Minutes; doneAt?: string | null; goalId?: string; reminder?: Minutes; recurrence?: Recurrence; note?: Line } = {},
+    options: { duration?: Minutes; doneAt?: string | null; goalId?: string; reminder?: Minutes; recurrence?: Recurrence; note?: Line; steps?: Line[] } = {},
   ) => {
     const id = `sample-task-${++count}`;
+    const steps = (options.steps ?? []).map((line, i) => ({ id: `${id}-${i}`, title: say(line) }));
     put('tasks', id, {
       title: say(title),
       note: options.note ? say(options.note) : '',
@@ -106,6 +115,8 @@ export function sampleTables(today: DateKey, language: Lang, now: Minutes = nowM
       doneAt: options.doneAt ?? null,
       recurrence: options.recurrence ?? null,
       reminder: options.reminder ?? null,
+      steps,
+      stepsDone: steps.slice(0, options.doneAt ? steps.length : 1).map((s) => s.id),
       order: count,
     });
     return id;
@@ -143,9 +154,9 @@ export function sampleTables(today: DateKey, language: Lang, now: Minutes = nowM
 
   // Habits
   const start = addDays(today, -118);
-  put('habits', 'sample-habit-walk', { title: say(['10분 산책', 'A ten-minute walk']), color: 'mint', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 1, startDate: start, order: 1 });
-  put('habits', 'sample-habit-water', { title: say(['물 네 잔', 'Four glasses of water']), color: 'sky', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 4, startDate: start, order: 2 });
-  put('habits', 'sample-habit-read', { title: say(['논문 한 편', 'One paper']), color: 'lilac', weekdays: [1, 2, 3, 4, 5], target: 1, startDate: start, order: 3 });
+  put('habits', 'sample-habit-walk', { title: say(['10분 산책', 'A ten-minute walk']), color: 'mint', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 1, startDate: start, order: 1, sharedId: 'sample-shared-walk' });
+  put('habits', 'sample-habit-water', { title: say(['물 네 잔', 'Four glasses of water']), color: 'sky', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 4, startDate: start, order: 2, sharedId: null });
+  put('habits', 'sample-habit-read', { title: say(['논문 한 편', 'One paper']), color: 'lilac', weekdays: [1, 2, 3, 4, 5], target: 1, startDate: start, order: 3, sharedId: null });
 
   const planning = task(['내일 계획 세우기', 'Plan tomorrow'], 'cat-personal', start, 1290, {
     duration: 15, recurrence: { freq: 'daily', interval: 1, weekdays: [], until: null },
@@ -162,36 +173,55 @@ export function sampleTables(today: DateKey, language: Lang, now: Minutes = nowM
     if (!weekend) log('sample-habit-read', chance(warm - 0.1) ? 1 : 0);
 
     if (chance(warm - 0.05))
-      put('occurrences', occurrenceId(planning, date), { taskId: planning, date, doneAt: stampAt(date, 1290 + Math.floor(rnd() * 30)), skipped: false, start: null, duration: null });
+      put('occurrences', occurrenceId(planning, date), { taskId: planning, date, doneAt: stampAt(date, 1290 + Math.floor(rnd() * 30)), skipped: false, start: null, duration: null, stepsDone: [] });
 
     let clock = 540 + Math.floor(rnd() * 4) * 30;
     const amount = (weekend ? 1 : 3) + Math.floor(rnd() * 2);
     for (let i = 0; i < amount; i++) {
       const id = weekend ? pick(['cat-personal', 'cat-exercise', 'cat-study']) : pick(['cat-research', 'cat-research', 'cat-study', 'cat-exercise', 'cat-personal']);
       const duration = pick([30, 60, 60, 90]);
-      task(pick(past[id]!), id, date, clock, { duration, doneAt: stampAt(date, clock + duration - 5) });
+      const title = pick(past[id]!);
+      const taskId = task(title, id, date, clock, { duration, doneAt: stampAt(date, clock + duration - 5) });
+      if ((id === 'cat-research' || id === 'cat-study') && chance(0.75))
+        put('focusSessions', `sample-focus-${back}-${i}`, {
+          taskId, label: say(title), date, startedAt: stampAt(date, clock),
+          seconds: Math.round(duration * (pace[title[1]] ?? 1) * (0.9 + rnd() * 0.2)) * 60,
+        });
       clock += duration + pick([30, 60, 90]);
     }
-    if (!weekend && chance(0.7))
-      for (let i = 0; i < 1 + Math.floor(rnd() * 3); i++)
-        put('focusSessions', `sample-focus-${back}-${i}`, {
-          taskId: null, label: say(pick(past['cat-research']!)), date, startedAt: stampAt(date, 560 + i * 95), seconds: pick([1500, 1500, 3000]),
-        });
     if (back <= 40 && chance(0.72)) {
       const mood = Math.min(5, 2 + Math.floor(rnd() * 4)) as Mood;
-      put('reflections', date, { date, mood, good: say(pick(good)), hard: say(pick(hard)), tomorrow: '', tomorrowTaskId: null });
+      put('reflections', date, { date, mood, good: say(pick(good)), hard: say(pick(hard)), tomorrow: '', tomorrowTaskId: null, photo: null });
     }
   }
+
+  // Routines
+  const routine = (id: string, title: Line, order: number, list: [Line, string, Minutes | null, Minutes][]) =>
+    put('routines', id, {
+      title: say(title), order,
+      items: list.map(([name, categoryId, from, duration], i) => ({ id: `${id}-${i}`, title: say(name), categoryId, start: from, duration })),
+    });
+  routine('sample-routine-morning', ['아침 루틴', 'Morning routine'], 1, [
+    [['침대 정리', 'Make the bed'], 'cat-personal', 420, 10],
+    [['스트레칭', 'Stretching'], 'cat-exercise', 430, 15],
+    [['오늘 할 일 고르기', 'Choose today’s work'], 'cat-personal', 450, 10],
+  ]);
+  routine('sample-routine-lab', ['실험하는 날', 'Experiment day'], 2, [
+    [['장비 예열', 'Warm up the equipment'], 'cat-research', 540, 30],
+    [['본 실험', 'Main experiment'], 'cat-research', 570, 180],
+    [['로그 백업', 'Back up the logs'], 'cat-research', 780, 20],
+    [['실험 노트 쓰기', 'Write the lab notes'], 'cat-research', null, 30],
+  ]);
 
   // Left over from the last two days
   task(['참고문헌 형식 맞추기', 'Tidy the reference list'], 'cat-research', addDays(today, -1), null, { goalId: 'sample-goal-paper', duration: 45 });
   task(['러닝화 주문', 'Order running shoes'], 'cat-personal', addDays(today, -2), null, { duration: 30 });
 
   // Today
-  const plan: [Line, string, Minutes, Minutes, { goalId?: string; reminder?: Minutes; note?: Line }?][] = [
+  const plan: [Line, string, Minutes, Minutes, { goalId?: string; reminder?: Minutes; note?: Line; steps?: Line[] }?][] = [
     [['초안 2장 다듬기', 'Polish chapter 2 of the draft'], 'cat-research', 540, 75, { goalId: 'sample-goal-paper' }],
     [['지도교수 미팅', 'Meet with my advisor'], 'cat-research', 630, 60, { reminder: 10, note: ['그림 3 두 가지 버전 가져가기', 'Bring both versions of figure 3'] }],
-    [['실험 결과 정리', 'Write up the results'], 'cat-research', 810, 90, { goalId: 'sample-goal-paper' }],
+    [['실험 결과 정리', 'Write up the results'], 'cat-research', 810, 90, { goalId: 'sample-goal-paper', steps: [['표 1 숫자 확인', 'Check the numbers in table 1'], ['그림 4 설명 쓰기', 'Write the caption for figure 4'], ['남은 질문 적어 두기', 'Note the open questions']] }],
     [['통계 과제 3번', 'Statistics problem 3'], 'cat-study', 930, 60],
     [['강변 달리기 5km', 'Run 5 km by the river'], 'cat-exercise', 1110, 45, { goalId: 'sample-goal-run' }],
   ];
@@ -263,4 +293,23 @@ export function sampleFriends(today: DateKey, language: Lang, now: Minutes = now
       [['산책', 'A walk'], 'mint', 1260, 30],
     ], { cheer: 0, heart: 0, flame: 3 }),
   ];
+}
+
+/** One friend at work right now, and a habit kept with both. */
+export function sampleTogether(today: DateKey, friends: Friend[]): { focusing: Focusing[]; shared: SharedHabit[] } {
+  const [first, second] = friends;
+  if (!first || !second) return { focusing: [], shared: [] };
+  const week = range(addDays(today, -6), 7);
+  return {
+    focusing: [{ person: first, room: 'sample-room', endsAt: Date.now() + 18 * 60_000 }],
+    shared: [
+      {
+        id: 'sample-shared-walk', owner: first.id, title: '', color: 'mint', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 1,
+        members: [
+          { person: first, me: false, joined: true, days: week.filter((_, i) => i !== 2) },
+          { person: second, me: false, joined: true, days: week.filter((_, i) => i % 3 !== 1) },
+        ],
+      },
+    ],
+  };
 }

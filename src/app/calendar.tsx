@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -11,6 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { DayColumn, GUTTER, HourLines, Timeline, timelineHeight, useHours } from '@/features/calendar/timeline';
+import { PhotoCell } from '@/features/journal/photo';
 import { useDropTarget } from '@/features/tasks/drag';
 import { TaskRow } from '@/features/tasks/task-row';
 import { useDay } from '@/features/tasks/use-day';
@@ -25,7 +27,7 @@ import { openSheet, setDate, showToast, useUi } from '@/stores/ui';
 import { deep, useInsets, useLayout, useTheme, withAlpha } from '@/theme';
 import type { DateKey, DayItem, ExternalEvent } from '@/types';
 
-type Mode = 'month' | 'week' | 'day';
+type Mode = 'month' | 'week' | 'day' | 'photo';
 
 export default function CalendarScreen() {
   const { c } = useTheme();
@@ -39,9 +41,11 @@ export default function CalendarScreen() {
   const [mode, setMode] = useState<Mode>('month');
   const [direction, setDirection] = useState(0);
 
+  const byMonth = mode === 'month' || mode === 'photo';
+
   const go = (step: number) => {
     setDirection(step);
-    setDate(mode === 'month' ? addMonths(date, step) : addDays(date, step * (mode === 'week' ? 7 : 1)));
+    setDate(byMonth ? addMonths(date, step) : addDays(date, step * (mode === 'week' ? 7 : 1)));
   };
   const swipe = usePanGesture({
     enabled: isPhone,
@@ -54,7 +58,7 @@ export default function CalendarScreen() {
   });
 
   const week = weekOf(date, weekStart);
-  const period = mode === 'month' ? date.slice(0, 7) : mode === 'week' ? week[0]! : date;
+  const period = byMonth ? date.slice(0, 7) : mode === 'week' ? week[0]! : date;
   const heading = mode === 'day' ? f.date(date, 'long') : mode === 'week' ? f.span(week[0]!, week[6]!) : f.month(date);
   const entering = still || !direction ? FadeIn.duration(160) : (direction > 0 ? SlideInRight : SlideInLeft).duration(260);
 
@@ -70,8 +74,9 @@ export default function CalendarScreen() {
         { value: 'month', label: t('month') },
         { value: 'week', label: t('week') },
         { value: 'day', label: t('day') },
+        { value: 'photo', label: t('photos') },
       ]}
-      style={isPhone ? { marginTop: 12 } : { width: 210 }}
+      style={isPhone ? { marginTop: 12 } : { width: 270 }}
     />
   );
 
@@ -113,6 +118,8 @@ export default function CalendarScreen() {
             <Animated.View key={`${mode}-${period}`} entering={entering}>
               {mode === 'month' ? (
                 <MonthGrid date={date} />
+              ) : mode === 'photo' ? (
+                <PhotoGrid date={date} />
               ) : mode === 'day' ? (
                 <DayView date={date} />
               ) : isPhone ? (
@@ -187,6 +194,49 @@ function MonthGrid({ date }: { date: DateKey }) {
           ))}
         </View>
       ))}
+    </View>
+  );
+}
+
+/** A month in pictures. A day leads to its page in the journal, where a photo is added. */
+function PhotoGrid({ date }: { date: DateKey }) {
+  const t = useT();
+  const f = useFormat();
+  const router = useRouter();
+  const weekStart = useSettings((s) => s.weekStart);
+  const reflections = useData((s) => s.tables.reflections);
+  const grid = monthGrid(date, weekStart);
+  const photoOn = (d: DateKey) => (reflections[d] && !reflections[d].deletedAt ? reflections[d].photo : null);
+  return (
+    <View style={{ maxWidth: 960 }}>
+      <View style={{ flexDirection: 'row' }}>
+        {grid.slice(0, 7).map((d) => (
+          <View key={d} style={{ flex: 1, alignItems: 'center', paddingBottom: 8 }}>
+            <Text variant="micro" tone="ink3">
+              {f.weekday(d)}
+            </Text>
+          </View>
+        ))}
+      </View>
+      {Array.from({ length: grid.length / 7 }, (_, row) => (
+        <View key={row} style={{ flexDirection: 'row' }}>
+          {grid.slice(row * 7, row * 7 + 7).map((d) => (
+            <PhotoCell
+              key={d}
+              date={d}
+              photo={photoOn(d)}
+              outside={!sameMonth(d, date)}
+              today={todayKey()}
+              onPress={() => router.navigate({ pathname: '/journal', params: { date: d } })}
+            />
+          ))}
+        </View>
+      ))}
+      {!grid.some((d) => sameMonth(d, date) && photoOn(d)) && (
+        <Text variant="small" tone="ink3" style={{ marginTop: 14 }}>
+          {t('noPhotos')}
+        </Text>
+      )}
     </View>
   );
 }

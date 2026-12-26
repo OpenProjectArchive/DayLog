@@ -29,6 +29,9 @@ export type Recurrence = {
   until: DateKey | null;
 };
 
+/** A small part of a task, ticked off on its own. */
+export type Step = { id: string; title: string };
+
 export type Task = Synced & {
   title: string;
   note: string;
@@ -41,6 +44,9 @@ export type Task = Synced & {
   /** For one-off tasks. Repeating tasks keep completion in `Occurrence`. */
   doneAt: string | null;
   recurrence: Recurrence | null;
+  steps: Step[];
+  /** Ids of finished steps. Like `doneAt`, repeating tasks keep these per day in `Occurrence`. */
+  stepsDone: string[];
   /** Minutes before `start`; `null` means no reminder. */
   reminder: Minutes | null;
   order: number;
@@ -54,6 +60,7 @@ export type Occurrence = Synced & {
   skipped: boolean;
   start: Minutes | null;
   duration: Minutes | null;
+  stepsDone: string[];
 };
 
 export type Goal = Synced & {
@@ -81,6 +88,8 @@ export type Habit = Synced & {
   target: number;
   startDate: DateKey;
   order: number;
+  /** Set while the habit is kept together with friends. */
+  sharedId: string | null;
 };
 
 export type HabitLog = Synced & { habitId: string; date: DateKey; count: number };
@@ -104,7 +113,20 @@ export type Reflection = Synced & {
   tomorrow: string;
   /** Task made from `tomorrow`, so editing the line updates it instead of adding another. */
   tomorrowTaskId: string | null;
+  /** Id of the day's photo. The picture itself is kept by `services/photos`. */
+  photo: string | null;
 };
+
+export type RoutineItem = {
+  id: string;
+  title: string;
+  categoryId: string;
+  start: Minutes | null;
+  duration: Minutes;
+};
+
+/** Several tasks saved together, to be put into a day at once. */
+export type Routine = Synced & { title: string; items: RoutineItem[]; order: number };
 
 export type Collections = {
   categories: Category;
@@ -116,6 +138,7 @@ export type Collections = {
   habitLogs: HabitLog;
   focusSessions: FocusSession;
   reflections: Reflection;
+  routines: Routine;
 };
 export type CollectionName = keyof Collections;
 
@@ -130,6 +153,7 @@ export type DayItem = {
   start: Minutes | null;
   duration: Minutes;
   repeating: boolean;
+  stepsDone: string[];
 };
 
 /** Read-only event from the phone's calendar or an imported .ics file. */

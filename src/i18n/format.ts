@@ -53,9 +53,18 @@ export function createFormat(language: Language) {
     return sorted.map((d) => short[d]).join(ko ? '·' : ', ');
   };
 
+  /** A title as the topic of a sentence: 논문 읽기는, 수영은. */
+  const topic = (title: string) => {
+    if (!ko) return title;
+    const last = title.trim().charCodeAt(title.trim().length - 1);
+    if (last >= 0xac00 && last <= 0xd7a3) return `${title}${(last - 0xac00) % 28 ? '은' : '는'}`;
+    return `${title}은(는)`;
+  };
+
   return {
     date,
     duration,
+    topic,
     weekdays,
     month: (key: DateKey) => {
       const { y, m } = parts(key);

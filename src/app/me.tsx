@@ -39,7 +39,9 @@ export default function MeScreen() {
       </View>
       <DayStrip strip={strip} now={minutes} height={40} label={t('doneOf', { done, total: items.length })} />
       <View style={{ marginTop: 22 }}>
+        <Row icon="search" title={t('search')} detail={t('searchHintShort')} onPress={() => router.navigate('/search')} />
         <Row icon="insights" title={t('insights')} detail={t('insightsHint')} onPress={() => router.navigate('/insights')} />
+        <Row icon="review" title={t('review')} detail={t('reviewLead')} onPress={() => router.navigate('/review')} />
         <Row icon="journal" title={t('journal')} detail={t('journalLead')} onPress={() => router.navigate('/journal')} />
         <Row icon="focus" title={t('focus')} detail={t('focusLead')} onPress={() => router.navigate('/focus')} />
         <Row icon="planner" title={t('planner')} detail={t('plannerLead')} onPress={() => router.navigate('/planner')} />

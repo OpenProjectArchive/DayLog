@@ -10,6 +10,7 @@ export const tableNames: Record<CollectionName, string> = {
   habitLogs: 'habit_logs',
   focusSessions: 'focus_sessions',
   reflections: 'reflections',
+  routines: 'routines',
 };
 
 type Row = Record<string, unknown>;
@@ -29,7 +30,13 @@ const between: Record<string, [number, number]> = {
   start: [0, 1440], duration: [0, 1440], reminder: [0, 10_080], seconds: [0, 86_400], target: [1, 1000], count: [0, 1_000_000],
 };
 
-function fit(key: string, value: unknown) {
+type Part = { title: string };
+/** Lists stored inside a row: steps of a task, tasks of a routine. */
+const parts = new Set(['steps', 'items']);
+
+function fit(key: string, value: unknown): unknown {
+  if (parts.has(key) && Array.isArray(value))
+    return (value as Part[]).slice(0, 100).map((part) => ({ ...part, title: fit('title', part.title) }));
   if (typeof value === 'string' && longest[key]) {
     const text = value.replaceAll('\0', '');
     // By character, so an emoji is never cut in half.

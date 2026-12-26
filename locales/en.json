@@ -1,6 +1,8 @@
 {
   "ios": {
     "NSCalendarsUsageDescription": "Shows the events from your phone's calendar beside your plans.",
-    "NSCalendarsFullAccessUsageDescription": "Shows the events from your phone's calendar beside your plans."
+    "NSCalendarsFullAccessUsageDescription": "Shows the events from your phone's calendar beside your plans.",
+    "NSPhotoLibraryUsageDescription": "Lets you add a photo to a day in your journal.",
+    "NSCameraUsageDescription": "Lets you take a photo for a day in your journal."
   }
 }

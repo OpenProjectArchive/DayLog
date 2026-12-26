@@ -1,26 +1,33 @@
 import type { CollectionName, Tables } from '@/types';
 
-const names: CollectionName[] = [
-  'categories', 'tasks', 'occurrences', 'goals', 'milestones', 'habits', 'habitLogs', 'focusSessions', 'reflections',
-];
+import { upgradeTables } from './upgrade';
 
-export const toBackup = (tables: Tables) =>
-  JSON.stringify({ app: 'daylog', version: 1, exportedAt: new Date().toISOString(), tables }, null, 2);
+/** Photo id → JPEG as base64. */
+export type Photos = Record<string, string>;
+
+export const toBackup = (tables: Tables, photos: Photos) =>
+  JSON.stringify({ app: 'daylog', version: 2, exportedAt: new Date().toISOString(), tables, photos });
+
+type File = { app?: string; version?: number; tables?: Partial<Record<CollectionName, unknown>>; photos?: unknown };
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Checks the shape before anything is replaced. Returns `null` for files that are not backups. */
-export function fromBackup(text: string): Tables | null {
+export function fromBackup(text: string): { tables: Tables; photos: Photos } | null {
   try {
-    const data = JSON.parse(text) as { app?: string; version?: number; tables?: Partial<Tables> };
-    if (data.app !== 'daylog' || data.version !== 1 || !data.tables) return null;
-    const tables = {} as Record<CollectionName, unknown>;
-    for (const name of names) {
-      const rows = data.tables[name] ?? {};
-      if (typeof rows !== 'object' || Array.isArray(rows)) return null;
-      for (const [id, row] of Object.entries(rows as Record<string, { id?: unknown; updatedAt?: unknown }>))
-        if (row?.id !== id || typeof row.updatedAt !== 'string') return null;
-      tables[name] = rows;
+    const data = JSON.parse(text) as File;
+    if (data.app !== 'daylog' || (data.version !== 1 && data.version !== 2) || !isObject(data.tables)) return null;
+    for (const rows of Object.values(data.tables)) {
+      if (!isObject(rows)) return null;
+      for (const [id, row] of Object.entries(rows))
+        if (!isObject(row) || row.id !== id || typeof row.updatedAt !== 'string') return null;
     }
-    return tables as unknown as Tables;
+    const photos = isObject(data.photos) ? data.photos : {};
+    return {
+      tables: upgradeTables(data.tables as Partial<Tables>),
+      photos: Object.fromEntries(Object.entries(photos).filter((p): p is [string, string] => typeof p[1] === 'string' && /^[A-Za-z0-9-]{1,100}$/.test(p[0]))),
+    };
   } catch {
     return null;
   }

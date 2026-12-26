@@ -10,6 +10,7 @@ import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { MoodIcon, moodIcons, moods, useMoodColor } from '@/features/journal/mood';
+import { DayPhoto, PhotoThumb } from '@/features/journal/photo';
 import { useDay } from '@/features/tasks/use-day';
 import { haptic } from '@/hooks/haptics';
 import { useNow } from '@/hooks/use-now';
@@ -21,7 +22,7 @@ import { useData } from '@/stores/data';
 import { radius, useTheme, withAlpha } from '@/theme';
 import type { DateKey, Reflection } from '@/types';
 
-const hasText = (r: Reflection) => !!(r.mood || r.good.trim() || r.hard.trim() || r.tomorrow.trim());
+const hasText = (r: Reflection) => !!(r.mood || r.good.trim() || r.hard.trim() || r.tomorrow.trim() || r.photo);
 
 export default function JournalScreen() {
   const t = useT();
@@ -121,6 +122,7 @@ function Editor({ date, today, onDate }: { date: DateKey; today: DateKey; onDate
         onBlur={() => commitTomorrow(date)}
         returnKeyType="done"
       />
+      <DayPhoto date={date} photo={entry?.photo ?? null} />
     </View>
   );
 }
@@ -149,6 +151,7 @@ function PastDay({ entry, onOpen }: { entry: Reflection; onOpen: () => void }) {
           </Text>
         )}
       </View>
+      {entry.photo && <PhotoThumb photo={entry.photo} />}
     </Pressable>
   );
 }

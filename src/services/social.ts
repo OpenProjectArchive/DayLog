@@ -1,4 +1,4 @@
-import { todayKey } from '@/lib/date';
+import { addDays, todayKey } from '@/lib/date';
 import { alive, itemsOn, occurrenceId } from '@/lib/day';
 import { buildStrip } from '@/lib/strip';
 import { useData } from '@/stores/data';
@@ -6,12 +6,14 @@ import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
 import {
   cheerKinds,
+  clearSocial,
   useSocial,
   type Activity,
   type CheerKind,
   type Friend,
   type Person,
   type SharedDay,
+  type SharedHabit,
 } from '@/stores/social';
 import type { CategoryColor } from '@/theme/tokens';
 import type { DateKey, Goal, Milestone } from '@/types';
@@ -20,6 +22,10 @@ import { supabase } from './supabase';
 
 type ProfileRow = { id: string; handle: string; display_name: string; avatar_color: CategoryColor };
 type FriendshipRow = { requester: string; addressee: string; status: 'pending' | 'accepted' };
+type FocusRow = { user_id: string; room: string; ends_at: string };
+type HabitRow = Omit<SharedHabit, 'members'>;
+type MemberRow = { habit_id: string; user_id: string; joined: boolean };
+type HabitDayRow = { habit_id: string; user_id: string; date: DateKey };
 type CheerRow = { from_user: string; to_user: string; kind: CheerKind };
 
 const person = (row: ProfileRow): Person => ({
@@ -110,20 +116,33 @@ export async function loadSocial() {
   if (useSocial.getState().state === 'idle') useSocial.setState({ state: 'loading' });
   const today = todayKey();
   try {
-    const links = await supabase.from('friendships').select('requester, addressee, status').returns<FriendshipRow[]>();
+    const [links, members] = await Promise.all([
+      supabase.from('friendships').select('requester, addressee, status').returns<FriendshipRow[]>(),
+      supabase.from('shared_habit_members').select('habit_id, user_id, joined').order('created_at').returns<MemberRow[]>(),
+    ]);
     if (links.error) throw links.error;
-    const others = links.data.map((l) => (l.requester === userId ? l.addressee : l.requester));
+    if (members.error) throw members.error;
+    // Someone in the same habit is not always a friend.
+    const others = [
+      ...new Set([
+        ...links.data.map((l) => (l.requester === userId ? l.addressee : l.requester)),
+        ...members.data.map((m) => m.user_id),
+      ]),
+    ];
     const accepted = links.data
       .filter((l) => l.status === 'accepted')
       .map((l) => (l.requester === userId ? l.addressee : l.requester));
 
-    const [profiles, days, cheers, activity] = await Promise.all([
+    const [profiles, days, cheers, activity, focus, habits, habitDays] = await Promise.all([
       supabase.from('profiles').select('id, handle, display_name, avatar_color').in('id', others).returns<ProfileRow[]>(),
       supabase.from('day_shares').select('*').in('user_id', accepted).eq('date', today),
       supabase.from('cheers').select('from_user, to_user, kind').eq('date', today).returns<CheerRow[]>(),
       supabase.from('activities').select('*').order('created_at', { ascending: false }).limit(30),
+      supabase.from('focus_now').select('user_id, room, ends_at').in('user_id', accepted).gt('ends_at', new Date().toISOString()).returns<FocusRow[]>(),
+      supabase.from('shared_habits').select('id, owner, title, color, weekdays, target').order('created_at').returns<HabitRow[]>(),
+      supabase.from('shared_habit_days').select('habit_id, user_id, date').eq('done', true).gte('date', addDays(today, -6)).returns<HabitDayRow[]>(),
     ]);
-    for (const r of [profiles, days, cheers, activity]) if (r.error) throw r.error;
+    for (const r of [profiles, days, cheers, activity, focus, habits, habitDays]) if (r.error) throw r.error;
 
     const people = new Map((profiles.data ?? []).map((p) => [p.id, person(p)]));
     const { name, avatarColor } = useSettings.getState();
@@ -155,6 +174,20 @@ export async function loadSocial() {
           const who = people.get(c.from_user);
           return who ? [{ person: who, kind: c.kind }] : [];
         }),
+      focusing: (focus.data ?? []).flatMap((x) => {
+        const who = people.get(x.user_id);
+        return who ? [{ person: who, room: x.room, endsAt: Date.parse(x.ends_at) }] : [];
+      }),
+      shared: (habits.data ?? []).map((h) => ({
+        ...h,
+        members: members.data
+          .filter((m) => m.habit_id === h.id)
+          .flatMap((m) => {
+            const who = people.get(m.user_id);
+            const kept = (habitDays.data ?? []).filter((d) => d.habit_id === h.id && d.user_id === m.user_id);
+            return who ? [{ person: who, me: m.user_id === userId, joined: m.joined, days: kept.map((d) => d.date) }] : [];
+          }),
+      })),
       activity: (activity.data ?? []).flatMap((a): Activity[] => {
         const who = people.get(a.user_id as string);
         return who ? [{ id: a.id, person: who, kind: a.kind, title: a.title, detail: a.detail, at: a.created_at }] : [];
@@ -179,11 +212,15 @@ export function watchSocial(userId: string) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'day_shares' }, refresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cheers' }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'focus_now' }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_habits' }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_habit_members' }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_habit_days' }, refresh)
     .subscribe();
   return () => {
     clearTimeout(timer);
     void supabase?.removeChannel(channel);
-    useSocial.setState({ friends: [], requests: [], activity: [], received: [], state: 'idle' });
+    clearSocial();
   };
 }
 
@@ -246,7 +283,7 @@ export async function toggleCheer(friendId: string, kind: CheerKind) {
   else if (on) void notify(friendId, 'cheer');
 }
 
-async function notify(to: string, kind: 'cheer' | 'request' | 'accepted') {
+export async function notify(to: string, kind: 'cheer' | 'request' | 'accepted' | 'focus' | 'habit') {
   await supabase?.functions.invoke('notify', { body: { to, kind } }).catch(() => {});
 }
 

@@ -12,6 +12,7 @@ import {
 import { useSession } from '@/stores/session';
 import type { CollectionName, Synced } from '@/types';
 
+import { forgetPhotos, tidyPhotos, uploadPhotos } from './photos';
 import { supabase } from './supabase';
 
 const PUSH_SIZE = 200;
@@ -23,11 +24,13 @@ const OVERLAP_MS = 10_000;
  * Decides what happens to the data on this device when an account signs in. Local work made while
  * signed out joins the account; samples and another account's data do not.
  */
-function claim(userId: string) {
+async function claim(userId: string) {
   const { ownerId, sample, tables } = useData.getState();
   if (ownerId === userId) return;
-  if (sample || ownerId !== null) clearData();
-  else {
+  if (sample || ownerId !== null) {
+    clearData();
+    await forgetPhotos();
+  } else {
     const dirty: Record<string, string> = {};
     for (const name of collectionNames)
       for (const row of Object.values(tables[name])) dirty[`${name}/${row.id}`] = row.updatedAt;
@@ -111,9 +114,13 @@ async function run() {
   if (!supabase || !userId) return;
   useSession.setState({ sync: 'syncing' });
   try {
-    claim(userId);
+    await claim(userId);
+    // A photo that does not go through must not hold back everything else.
+    const photos = await uploadPhotos(userId).then(() => null, (error: unknown) => error ?? new Error('upload'));
     await push(userId);
     await pull(userId);
+    if (photos) throw photos;
+    await tidyPhotos(userId);
     useSession.setState({ sync: 'idle', lastSync: Date.now() });
   } catch (error) {
     const offline =
@@ -141,7 +148,7 @@ export function startSync(userId: string) {
   const interval = setInterval(() => soon(0), 120_000);
 
   const channel = supabase?.channel(`own:${userId}`);
-  for (const table of ['tasks', 'occurrences', 'habit_logs', 'reflections', 'goals', 'milestones']) {
+  for (const table of ['tasks', 'occurrences', 'habit_logs', 'reflections', 'goals', 'milestones', 'routines']) {
     channel?.on(
       'postgres_changes',
       { event: '*', schema: 'public', table, filter: `user_id=eq.${userId}` },

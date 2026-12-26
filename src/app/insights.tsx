@@ -1,12 +1,14 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Bars } from '@/components/bars';
 import { Heatmap } from '@/components/heatmap';
 import { Screen, Section } from '@/components/screen';
-import { Segmented } from '@/components/ui/controls';
+import { Row, Segmented } from '@/components/ui/controls';
 import { Text } from '@/components/ui/text';
 import { moods, MoodIcon } from '@/features/journal/mood';
+import { EffortSection } from '@/features/review/effort-section';
 import { useNow } from '@/hooks/use-now';
 import { useFormat, useT } from '@/i18n';
 import { addDays, range } from '@/lib/date';
@@ -20,6 +22,7 @@ export default function InsightsScreen() {
   const t = useT();
   const f = useFormat();
   const { isPhone } = useLayout();
+  const router = useRouter();
   const { today } = useNow();
   const tables = useData((s) => s.tables);
   const [span, setSpan] = useState<'7' | '30' | '90'>('30');
@@ -107,6 +110,10 @@ export default function InsightsScreen() {
         </View>
       </View>
 
+      <View style={{ marginTop: 22 }}>
+        <Row icon="review" title={t('review')} detail={t('reviewLead')} onPress={() => router.navigate('/review')} />
+      </View>
+
       <Section title={t('activity')}>
         <Heatmap
           color={accent.mark}
@@ -143,6 +150,8 @@ export default function InsightsScreen() {
           />
         </Section>
       </View>
+
+      <EffortSection from={from} to={today} />
 
       <Section title={t('byCategory')}>
         {split.length === 0 ? (

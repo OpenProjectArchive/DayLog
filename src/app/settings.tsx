@@ -8,16 +8,17 @@ import { Button } from '@/components/ui/button';
 import { Chip, Field, Row, Segmented, Toggle } from '@/components/ui/controls';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
+import { CategoryList } from '@/features/settings/category-list';
 import { TimeField } from '@/features/tasks/time-field';
 import { useFormat, useT, type Key } from '@/i18n';
 import { todayKey } from '@/lib/date';
-import { alive, byOrder } from '@/lib/day';
 import { fromBackup, toBackup } from '@/lib/backup';
 import { fromIcs, icsFileName, toIcs } from '@/lib/ics';
 import { deleteAccount, signOut } from '@/services/auth';
 import { askCalendarAccess, deviceCalendarAvailable, listDeviceCalendars, refreshDeviceEvents, type DeviceCalendar } from '@/services/calendar';
 import { openText, saveText } from '@/services/files';
 import { askPermission } from '@/services/notifications';
+import { photosForBackup, restorePhotos } from '@/services/photos';
 import { saveProfile } from '@/services/social';
 import { syncNow } from '@/services/sync';
 import { setEvents, useCalendars } from '@/stores/calendars';
@@ -204,33 +205,10 @@ function Setting({ label, detail, children }: { label: string; detail?: string; 
 }
 
 function Categories() {
-  const { c, cat } = useTheme();
   const t = useT();
-  const table = useData((s) => s.tables.categories);
-  const tasks = useData((s) => s.tables.tasks);
-  const list = alive(table).sort(byOrder);
-  const counts = alive(tasks).reduce<Record<string, number>>((acc, task) => {
-    acc[task.categoryId] = (acc[task.categoryId] ?? 0) + 1;
-    return acc;
-  }, {});
   return (
     <Section title={t('categories')} right={<Button small kind="plain" icon="plus" label={t('add')} onPress={() => openSheet({ name: 'category' })} />}>
-      {list.map((k) => (
-        <Pressable
-          key={k.id}
-          accessibilityRole="button"
-          accessibilityLabel={`${k.name}, ${t('edit')}`}
-          onPress={() => openSheet({ name: 'category', categoryId: k.id })}
-          style={({ hovered }) => [styles.category, { borderBottomColor: c.line }, hovered && { backgroundColor: c.canvas }]}>
-          <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: cat(k.color) }} />
-          <Text variant="bodyMedium" style={{ flex: 1 }}>
-            {k.name}
-          </Text>
-          <Text variant="small" tone="ink3" tabular>
-            {t('itemCount', { count: counts[k.id] ?? 0 })}
-          </Text>
-        </Pressable>
-      ))}
+      <CategoryList />
     </Section>
   );
 }
@@ -372,7 +350,7 @@ function YourData() {
 
   return (
     <Section title={t('yourData')}>
-      <Row icon="download" title={t('backup')} detail={t('backupHint')} onPress={() => void saveText(`daylog-${todayKey()}.json`, toBackup(getTables()), 'application/json')} />
+      <Row icon="download" title={t('backup')} detail={t('backupHint')} onPress={async () => saveText(`daylog-${todayKey()}.json`, toBackup(getTables(), await photosForBackup()), 'application/json')} />
       {!signedIn && (
         <>
           <Row
@@ -381,13 +359,14 @@ function YourData() {
             onPress={async () => {
               const file = await openText(['.json', 'application/json']);
               if (!file) return;
-              const tables = fromBackup(file.text);
-              if (!tables) return showToast(t('restoreInvalid'));
+              const saved = fromBackup(file.text);
+              if (!saved) return showToast(t('restoreInvalid'));
               setConfirm({
                 text: 'restoreConfirm',
                 action: 'restore',
-                run: () => {
-                  replaceData(tables);
+                run: async () => {
+                  await restorePhotos(saved.photos).catch(() => showToast(t('photoFailed')));
+                  replaceData(saved.tables);
                   showToast(t('restored'));
                 },
               });

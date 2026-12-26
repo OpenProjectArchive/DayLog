@@ -1,6 +1,7 @@
 import { translate } from '@/i18n';
 import { todayKey } from '@/lib/date';
 import { sampleTables } from '@/lib/sample';
+import { forgetPhotos } from '@/services/photos';
 import type { CategoryColor } from '@/theme/tokens';
 
 import { addCategory, freshColor } from './actions';
@@ -31,6 +32,7 @@ export function begin(name: string, chosen: Starter[], own: string[]) {
 }
 
 export function loadSample() {
+  void forgetPhotos();
   replaceData(sampleTables(todayKey(), useSettings.getState().language), { sample: true });
   setDate(todayKey());
   setSettings({ onboarded: true });
@@ -40,6 +42,7 @@ export function loadSample() {
 export function startOver() {
   const { theme, accent, language } = useSettings.getState();
   clearData();
+  void forgetPhotos();
   setEvents({ device: [], imported: [] });
   resetSettings();
   setSettings({ theme, accent, language });

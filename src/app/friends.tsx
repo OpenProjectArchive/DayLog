@@ -11,6 +11,7 @@ import { Check } from '@/components/ui/check';
 import { Icon } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
+import { HabitInvites, useFocusing } from '@/features/social/together';
 import { haptic } from '@/hooks/haptics';
 import { useNow } from '@/hooks/use-now';
 import { useFormat, useT } from '@/i18n';
@@ -78,6 +79,8 @@ export default function FriendsScreen() {
         </View>
       ))}
 
+      <HabitInvites />
+
       {friends.map((friend) => (
         <FriendDay key={friend.id} friend={friend} />
       ))}
@@ -116,6 +119,7 @@ function FriendDay({ friend }: { friend: Friend }) {
   const [open, setOpen] = useState(false);
   const signedIn = useSession((s) => s.status === 'signedIn');
   const day = friend.day;
+  const focusing = useFocusing().find((x) => x.person.id === friend.id);
 
   return (
     <View style={[styles.friend, { borderTopColor: c.line }]}>
@@ -129,6 +133,11 @@ function FriendDay({ friend }: { friend: Friend }) {
           <Avatar name={friend.name} color={friend.color} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">{friend.name}</Text>
+            {focusing && (
+              <Text variant="small" tone="accent" tabular>
+                {t('focusingNow', { count: focusing.left })}
+              </Text>
+            )}
             <Text variant="small" tone="ink3">
               {day ? (day.total ? t('doneOf', { done: day.done, total: day.total }) : t('nothingPlanned')) : t('notSharedToday')}
             </Text>

@@ -33,11 +33,12 @@ export async function askPermission(): Promise<boolean> {
 }
 
 /** Opens the right screen when a message from a friend is tapped, also when that tap starts the app. */
-export function watchNotificationTaps(open: (url: '/friends') => void) {
+export function watchNotificationTaps(open: (url: '/friends' | '/focus') => void) {
   const handle = (response: Notifications.NotificationResponse | null) => {
-    if (response?.notification.request.content.data?.url !== '/friends') return;
+    const url = response?.notification.request.content.data?.url;
+    if (url !== '/friends' && url !== '/focus') return;
     Notifications.clearLastNotificationResponse();
-    open('/friends');
+    open(url);
   };
   handle(Notifications.getLastNotificationResponse());
   const sub = Notifications.addNotificationResponseReceivedListener(handle);

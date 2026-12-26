@@ -12,7 +12,7 @@ import type { Minutes } from '@/types';
 import { Text } from './ui/text';
 
 /** Open time takes the colour of the light outside. */
-function daylight(slot: number, c: Palette): string {
+export function daylight(slot: number, c: Palette): string {
   const hour = slot / 2;
   if (hour < 6 || hour >= 20) return c.night;
   if (hour < 8 || hour >= 17.5) return c.peach;

@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 
 import { Avatar } from '@/components/avatar';
 import { Logo, LogoMark } from '@/components/logo';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
@@ -17,7 +17,7 @@ import { alive } from '@/lib/day';
 import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
-import { useSocial } from '@/stores/social';
+import { useSocial, waitingForMe } from '@/stores/social';
 import { startOver } from '@/stores/start';
 import { openSheet, setDate, useUi } from '@/stores/ui';
 import { motion, radius, useInsets, useTheme } from '@/theme';
@@ -41,7 +41,7 @@ const tabs: (Item & { also?: string[] })[] = [
   { href: '/calendar', icon: 'calendar', label: 'calendar' },
   { href: '/goals', icon: 'goal', label: 'goals', also: ['/habits'] },
   { href: '/friends', icon: 'friends', label: 'friends' },
-  { href: '/me', icon: 'user', label: 'me', also: ['/insights', '/journal', '/focus', '/planner', '/settings'] },
+  { href: '/me', icon: 'user', label: 'me', also: ['/insights', '/journal', '/focus', '/planner', '/settings', '/search', '/review'] },
 ];
 
 /** Going to Today always means today, wherever the calendar was left. */
@@ -66,7 +66,7 @@ export function Sidebar() {
   const sample = useData((s) => s.sample);
   const { name, avatarColor } = useSettings();
   const email = useSession((s) => s.email);
-  const requests = useSocial((s) => s.requests.filter((r) => r.direction === 'in').length);
+  const requests = useSocial(waitingForMe);
   const planned = new Set(alive(tasks).flatMap((task) => (task.date && !task.recurrence ? [task.date] : [])));
 
   return (
@@ -74,12 +74,15 @@ export function Sidebar() {
       role="navigation"
       aria-label={t('mainMenu')}
       style={[styles.sidebar, { backgroundColor: c.canvas, borderRightColor: c.line, paddingTop: 26 + insets.top }]}>
-      <View style={{ paddingHorizontal: 12, marginBottom: 22 }}>
-        <Logo />
+      <View style={styles.brand}>
+        <View style={{ flex: 1 }}>
+          <Logo />
+        </View>
+        <IconButton name="search" size={18} label={t('search')} active={pathname === '/search'} onPress={() => router.navigate('/search')} />
       </View>
       <View style={{ gap: 1 }}>
         {main.map((item) => {
-          const active = pathname === item.href;
+          const active = pathname === item.href || (item.href === '/insights' && pathname === '/review');
           return (
             <Pressable
               key={item.href}
@@ -167,7 +170,7 @@ export function Rail() {
   const go = useGo();
   const pathname = usePathname();
   const insets = useInsets();
-  const items: Item[] = [...main, { href: '/settings', icon: 'settings', label: 'settings' }];
+  const items: Item[] = [...main, { href: '/search', icon: 'search', label: 'search' }, { href: '/settings', icon: 'settings', label: 'settings' }];
   return (
     <View
       role="navigation"
@@ -176,7 +179,7 @@ export function Rail() {
       <LogoMark size={28} />
       <View style={{ height: 14 }} />
       {items.map((item) => {
-        const active = pathname === item.href;
+        const active = pathname === item.href || (item.href === '/insights' && pathname === '/review');
         return (
           <Pressable
             key={item.href}
@@ -202,7 +205,7 @@ export function TabBar() {
   const go = useGo();
   const pathname = usePathname();
   const insets = useInsets();
-  const requests = useSocial((s) => s.requests.some((r) => r.direction === 'in'));
+  const requests = useSocial(waitingForMe) > 0;
   return (
     <View
       role="navigation"
@@ -279,6 +282,7 @@ export const TAB_HEIGHT = 58;
 
 const styles = StyleSheet.create({
   sidebar: { width: 248, borderRightWidth: 1, paddingHorizontal: 14, paddingBottom: 14 },
+  brand: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12, marginBottom: 20 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 38, borderRadius: radius.md, paddingHorizontal: 12 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, paddingTop: 14, paddingHorizontal: 6 },
   sample: { borderWidth: 1, borderRadius: radius.md, padding: 12, gap: 10, marginBottom: 14 },

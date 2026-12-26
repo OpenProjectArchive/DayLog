@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { todayKey } from '@/lib/date';
-import type { DateKey, DayItem, Minutes } from '@/types';
+import type { DateKey, DayItem, Minutes, RoutineItem } from '@/types';
 
 export type SheetName =
   | { name: 'task'; item?: DayItem; preset?: { date?: DateKey | null; start?: Minutes; categoryId?: string; goalId?: string } }
@@ -9,6 +9,9 @@ export type SheetName =
   | { name: 'goal'; goalId?: string }
   | { name: 'habit'; habitId?: string }
   | { name: 'category'; categoryId?: string }
+  | { name: 'categories' }
+  | { name: 'routines'; date: DateKey }
+  | { name: 'routine'; date: DateKey; routineId?: string; items?: RoutineItem[] }
   | { name: 'account' }
   | { name: 'addFriend' };
 

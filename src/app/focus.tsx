@@ -11,10 +11,12 @@ import { useNow } from '@/hooks/use-now';
 import { useFormat, useT } from '@/i18n';
 import { clock } from '@/lib/date';
 import { alive } from '@/lib/day';
+import { FocusTogether } from '@/features/social/together';
 import { useDay } from '@/features/tasks/use-day';
 import { useData } from '@/stores/data';
 import { elapsedOf, pauseFocus, resumeFocus, startFocus, stopFocus, useFocus } from '@/stores/focus';
 import { setSettings, useSettings } from '@/stores/settings';
+import type { Focusing } from '@/stores/social';
 import { fonts, useLayout, useTheme } from '@/theme';
 
 const LENGTHS = [15, 25, 45, 60, 90];
@@ -38,9 +40,10 @@ export default function FocusScreen() {
   const total = todays.reduce((sum, s) => sum + s.seconds, 0);
   const running = state.phase !== 'idle';
 
-  const start = () => {
+  const start = (friend?: Focusing) => {
     haptic.done();
-    startFocus(taskId, open.find((i) => i.task.id === taskId)?.task.title ?? '');
+    if (friend) setSettings({ shareFocus: true });
+    startFocus(taskId, open.find((i) => i.task.id === taskId)?.task.title ?? '', friend);
   };
 
   return (
@@ -81,10 +84,12 @@ export default function FocusScreen() {
             </View>
           )}
           <View style={styles.controls}>
-            <Button icon="play" label={t('startFocus')} onPress={start} style={styles.big} />
+            <Button icon="play" label={t('startFocus')} onPress={() => start()} style={styles.big} />
           </View>
         </>
       )}
+
+      <FocusTogether onJoin={start} />
 
       <Section
         title={t('todaysFocus')}

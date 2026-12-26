@@ -1,6 +1,8 @@
 {
   "ios": {
     "NSCalendarsUsageDescription": "휴대폰 캘린더의 일정을 Daylog 시간표에 함께 보여줘요.",
-    "NSCalendarsFullAccessUsageDescription": "휴대폰 캘린더의 일정을 Daylog 시간표에 함께 보여줘요."
+    "NSCalendarsFullAccessUsageDescription": "휴대폰 캘린더의 일정을 Daylog 시간표에 함께 보여줘요.",
+    "NSPhotoLibraryUsageDescription": "하루 기록에 사진을 더할 때 써요.",
+    "NSCameraUsageDescription": "하루 기록에 넣을 사진을 찍을 때 써요."
   }
 }

@@ -1,6 +1,7 @@
 import type { DateKey, DayItem, ExternalEvent, Minutes, Tables, Task } from '@/types';
 
-import { occursOn } from './recurrence';
+import { addDays } from './date';
+import { nextOccurrence, occursOn } from './recurrence';
 
 export const occurrenceId = (taskId: string, date: DateKey) => `${taskId}_${date}`;
 export const habitLogId = (habitId: string, date: DateKey) => `${habitId}_${date}`;
@@ -28,6 +29,7 @@ export function resolveItem(
       start: task.start,
       duration: task.duration,
       repeating: false,
+      stepsDone: task.stepsDone,
     };
   }
   if (!occursOn(task.recurrence, task.date, date)) return null;
@@ -42,6 +44,7 @@ export function resolveItem(
     start: change?.start ?? task.start,
     duration: change?.duration ?? task.duration,
     repeating: true,
+    stepsDone: change?.stepsDone ?? [],
   };
 }
 
@@ -147,4 +150,27 @@ export function freeSlots(
   }
   if (cursor < to) slots.push({ start: cursor, end: to });
   return slots.filter((s) => s.end - s.start >= 15);
+}
+
+/** The day to open a task on when none is given: its latest occurrence, else its first one to come. */
+export function itemToOpen(task: Task, today: DateKey, occurrences: Tables['occurrences']): DayItem {
+  if (task.recurrence && task.date) {
+    for (let date = today, i = 0; date >= task.date && i < 400; date = addDays(date, -1), i++) {
+      const item = resolveItem(task, date, occurrences);
+      if (item) return item;
+    }
+    const next = nextOccurrence(task.recurrence, task.date, today);
+    const item = next && resolveItem(task, next, occurrences);
+    if (item) return item;
+  }
+  return {
+    key: task.id,
+    task,
+    date: task.date ?? today,
+    done: !!task.doneAt,
+    start: task.start,
+    duration: task.duration,
+    repeating: !!task.recurrence,
+    stepsDone: task.stepsDone,
+  };
 }

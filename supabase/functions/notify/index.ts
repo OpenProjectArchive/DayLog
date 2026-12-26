@@ -1,18 +1,22 @@
 import { withSupabase } from 'npm:@supabase/server@1';
 import { z } from 'npm:zod@4.6.7';
 
-const Body = z.object({ to: z.uuid(), kind: z.enum(['cheer', 'request', 'accepted']) });
+const Body = z.object({ to: z.uuid(), kind: z.enum(['cheer', 'request', 'accepted', 'focus', 'habit']) });
 
 const texts = {
   ko: {
     cheer: (name: string) => `${name}님이 오늘 하루를 응원했어요`,
     request: (name: string) => `${name}님이 친구가 되고 싶어 해요`,
     accepted: (name: string) => `${name}님과 친구가 됐어요`,
+    focus: (name: string) => `${name}님이 같이 집중하자고 해요`,
+    habit: (name: string) => `${name}님이 습관을 함께하자고 해요`,
   },
   en: {
     cheer: (name: string) => `${name} cheered your day`,
     request: (name: string) => `${name} wants to be friends`,
     accepted: (name: string) => `You and ${name} are now friends`,
+    focus: (name: string) => `${name} is focusing and saved you a seat`,
+    habit: (name: string) => `${name} asked you to keep a habit together`,
   },
 };
 
@@ -41,7 +45,7 @@ export default {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(
-        phones.map((p) => ({ to: p.token, body: texts[p.language][kind](name), data: { url: '/friends' }, channelId: 'friends' })),
+        phones.map((p) => ({ to: p.token, body: texts[p.language][kind](name), data: { url: kind === 'focus' ? '/focus' : '/friends' }, channelId: 'friends' })),
       ),
     });
     if (!response.ok) {

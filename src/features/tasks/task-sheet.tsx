@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -11,12 +11,14 @@ import { NewCategory } from '@/features/settings/new-category';
 import { useFormat, useT } from '@/i18n';
 import { nowMinutes, todayKey, weekdayOf } from '@/lib/date';
 import { alive, byOrder } from '@/lib/day';
+import { usualTime } from '@/lib/effort';
 import { addTask, categoryNamed, defaultCategoryId, moveItem, skipItem, stopRepeating } from '@/stores/actions';
 import { remove, update, useData } from '@/stores/data';
 import { closeSheet, showToast, type SheetName } from '@/stores/ui';
 import { type, useTheme } from '@/theme';
 import type { Recurrence, Task } from '@/types';
 
+import { StepsField } from './steps-field';
 import { TimeField } from './time-field';
 
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
@@ -45,13 +47,21 @@ export function TaskSheet({ item, preset }: Omit<Extract<SheetName, { name: 'tas
     note: task?.note ?? '',
     categoryId: task?.categoryId ?? preset?.categoryId ?? defaultCategoryId(),
     goalId: task?.goalId ?? preset?.goalId ?? null,
-    date: item ? item.date : preset?.date === undefined ? todayKey() : preset.date,
+    date: item ? (task?.date ? item.date : null) : preset?.date === undefined ? todayKey() : preset.date,
     start: item ? item.start : (preset?.start ?? null),
     duration: item?.duration ?? 60,
     recurrence: task?.recurrence ?? null,
     reminder: task?.reminder ?? null,
+    steps: task?.steps ?? [],
   }));
   const [picking, setPicking] = useState(false);
+  const tasks = useData((s) => s.tables.tasks);
+  const occurrences = useData((s) => s.tables.occurrences);
+  const focusSessions = useData((s) => s.tables.focusSessions);
+  const usual = useMemo(
+    () => usualTime({ tasks, occurrences, focusSessions }, draft.title),
+    [tasks, occurrences, focusSessions, draft.title],
+  );
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }));
 
   const setRepeat = (repeat: Repeat) => {
@@ -77,7 +87,8 @@ export function TaskSheet({ item, preset }: Omit<Extract<SheetName, { name: 'tas
   const save = (close: () => void) => {
     const title = draft.title.trim();
     if (!title) return;
-    const fields = { ...draft, title, reminder: draft.start === null ? null : draft.reminder };
+    const steps = draft.steps.flatMap((s) => (s.title.trim() ? [{ ...s, title: s.title.trim() }] : []));
+    const fields = { ...draft, title, steps, reminder: draft.start === null ? null : draft.reminder };
     if (!task || !item) addTask(fields);
     else if (item.repeating && draft.recurrence) {
       // The rule keeps its own first day; choosing another date here moves only this occurrence.
@@ -187,6 +198,16 @@ export function TaskSheet({ item, preset }: Omit<Extract<SheetName, { name: 'tas
                   ))}
                   {!DURATIONS.includes(draft.duration) && <Chip label={f.duration(draft.duration)} selected onPress={() => {}} />}
                 </View>
+                {usual && (
+                  <View style={styles.usual}>
+                    <Text variant="small" tone="ink2" style={{ flexShrink: 1 }}>
+                      {t('usualTime', { count: usual.count, time: f.duration(usual.minutes) })}
+                    </Text>
+                    {usual.minutes !== draft.duration && (
+                      <Button small kind="plain" label={t('useUsual')} onPress={() => set({ duration: usual.minutes })} />
+                    )}
+                  </View>
+                )}
                 <View style={styles.wrap}>
                   <Chip icon="bell" label={t('noReminder')} selected={draft.reminder === null} onPress={() => set({ reminder: null })} />
                   {REMINDERS.map((m) => (
@@ -258,6 +279,8 @@ export function TaskSheet({ item, preset }: Omit<Extract<SheetName, { name: 'tas
             </View>
           )}
 
+          <StepsField steps={draft.steps} onChange={(steps) => set({ steps })} />
+
           <Field label={t('note')} multiline value={draft.note} onChangeText={(note) => set({ note })} />
 
           {item?.repeating && (
@@ -289,6 +312,7 @@ export function TaskSheet({ item, preset }: Omit<Extract<SheetName, { name: 'tas
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  usual: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
   picker: { borderRadius: 12, padding: 10, marginVertical: 4 },
   day: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });

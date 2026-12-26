@@ -75,6 +75,8 @@ function App() {
                 <TabTrigger key={item.href} name={item.href === '/' ? 'index' : item.href.slice(1)} href={item.href} />
               ))}
               <TabTrigger name="settings" href="/settings" />
+              <TabTrigger name="search" href="/search" />
+              <TabTrigger name="review" href="/review" />
               <TabTrigger name="me" href="/me" />
             </TabList>
           </Tabs>

@@ -1,13 +1,14 @@
 import { addDays, todayKey } from '@/lib/date';
+import { newId } from '@/lib/id';
 import { alive, byOrder, habitLogId, itemsOn, occurrenceId } from '@/lib/day';
 import { habitCount } from '@/lib/stats';
 import { categoryColors, type CategoryColor } from '@/theme/tokens';
-import type { DateKey, DayItem, Minutes, Occurrence, Reflection, Task } from '@/types';
+import type { DateKey, DayItem, Minutes, Occurrence, Reflection, RoutineItem, Task } from '@/types';
 
 import { getTables, insert, nextOrder, remove, update, useData } from './data';
 
 export type TaskDraft = Partial<
-  Pick<Task, 'note' | 'categoryId' | 'goalId' | 'date' | 'start' | 'duration' | 'recurrence' | 'reminder'>
+  Pick<Task, 'note' | 'categoryId' | 'goalId' | 'date' | 'start' | 'duration' | 'recurrence' | 'reminder' | 'steps' | 'stepsDone'>
 > & { title: string };
 
 export function defaultCategoryId(): string {
@@ -27,6 +28,8 @@ export const addTask = (draft: TaskDraft) =>
     duration: 60,
     recurrence: null,
     reminder: null,
+    steps: [],
+    stepsDone: [],
     ...draft,
     categoryId: draft.categoryId ?? defaultCategoryId(),
     doneAt: null,
@@ -39,7 +42,7 @@ function changeOccurrence(item: DayItem, patch: Partial<Occurrence>) {
   const base =
     existing && !existing.deletedAt
       ? existing
-      : { doneAt: null, skipped: false, start: null, duration: null };
+      : { doneAt: null, skipped: false, start: null, duration: null, stepsDone: [] };
   insert(
     'occurrences',
     {
@@ -47,6 +50,7 @@ function changeOccurrence(item: DayItem, patch: Partial<Occurrence>) {
       skipped: base.skipped,
       start: base.start,
       duration: base.duration,
+      stepsDone: base.stepsDone,
       ...patch,
       taskId: item.task.id,
       date: item.date,
@@ -59,6 +63,16 @@ export function toggleDone(item: DayItem) {
   const doneAt = item.done ? null : new Date().toISOString();
   if (item.repeating) changeOccurrence(item, { doneAt });
   else update('tasks', item.task.id, { doneAt });
+}
+
+/** Ticking the last open step finishes the task as well. */
+export function toggleStep(item: DayItem, stepId: string) {
+  const was = item.stepsDone.includes(stepId);
+  const stepsDone = was ? item.stepsDone.filter((id) => id !== stepId) : [...item.stepsDone, stepId];
+  const finished = !was && !item.done && item.task.steps.every((s) => stepsDone.includes(s.id));
+  const patch = { stepsDone, ...(finished && { doneAt: new Date().toISOString() }) };
+  if (item.repeating) changeOccurrence(item, patch);
+  else update('tasks', item.task.id, patch);
 }
 
 /** Moves an item in time. A repeating task changes only on this day; its rule stays as it was. */
@@ -85,6 +99,8 @@ export function moveItem(
     categoryId: item.task.categoryId,
     goalId: item.task.goalId,
     reminder: item.task.reminder,
+    steps: item.task.steps,
+    stepsDone: item.stepsDone,
     date,
     start,
     duration,
@@ -176,13 +192,13 @@ export function scheduleMilestone(milestoneId: string) {
 
 export function saveReflection(
   date: DateKey,
-  patch: Partial<Pick<Reflection, 'mood' | 'good' | 'hard' | 'tomorrow'>>,
+  patch: Partial<Pick<Reflection, 'mood' | 'good' | 'hard' | 'tomorrow' | 'photo'>>,
 ) {
   const existing = getTables().reflections[date];
   const base =
     existing && !existing.deletedAt
       ? existing
-      : { mood: null, good: '', hard: '', tomorrow: '', tomorrowTaskId: null };
+      : { mood: null, good: '', hard: '', tomorrow: '', tomorrowTaskId: null, photo: null };
   insert(
     'reflections',
     {
@@ -191,6 +207,7 @@ export function saveReflection(
       hard: base.hard,
       tomorrow: base.tomorrow,
       tomorrowTaskId: base.tomorrowTaskId,
+      photo: base.photo,
       ...patch,
       date,
     },
@@ -215,6 +232,30 @@ export function commitTomorrow(date: DateKey) {
   if (!title || (task && task.title === title)) return;
   const created = addTask({ title, date: addDays(date, 1) });
   update('reflections', date, { tomorrowTaskId: created.id });
+}
+
+/** The tasks of a day as a routine, times included. */
+export const routineItemsFrom = (date: DateKey): RoutineItem[] =>
+  itemsFor(date).map((i) => ({
+    id: newId(),
+    title: i.task.title,
+    categoryId: i.task.categoryId,
+    start: i.start,
+    duration: i.duration,
+  }));
+
+/** Puts a routine into a day. What the day already has under the same name is left out. */
+export function applyRoutine(routineId: string, date: DateKey): { added: number; undo: () => void } {
+  const routine = getTables().routines[routineId];
+  const there = new Set(itemsFor(date).map((i) => i.task.title));
+  const { categories } = getTables();
+  const ids = (routine?.items ?? [])
+    .filter((item) => !there.has(item.title))
+    .map(({ title, categoryId, start, duration }) => {
+      const category = categories[categoryId];
+      return addTask({ title, start, duration, date, categoryId: category && !category.deletedAt ? categoryId : undefined }).id;
+    });
+  return { added: ids.length, undo: () => void remove('tasks', ...ids) };
 }
 
 export const itemsFor = (date: DateKey) => itemsOn(useData.getState().tables, date);

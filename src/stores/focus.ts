@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { toKey } from '@/lib/date';
+import { newId } from '@/lib/id';
 
 import { insert } from './data';
 import { useSettings } from './settings';
@@ -18,6 +19,8 @@ export type FocusState = {
   /** Seconds collected before the current stretch. */
   banked: number;
   startedAt: number | null;
+  /** Shared with friends who focus at the same time. */
+  room: string | null;
 };
 
 const idle = {
@@ -26,6 +29,7 @@ const idle = {
   runningSince: null,
   banked: 0,
   startedAt: null,
+  room: null,
 };
 
 /**
@@ -47,16 +51,18 @@ export const elapsedOf = (s: FocusState, now = Date.now()) =>
 export const endsAt = (s: FocusState) =>
   s.runningSince ? s.runningSince + (s.length - s.banked) * 1000 : null;
 
-export function startFocus(taskId: string | null, label: string) {
+/** Joining a friend takes over their room and ends when they do. */
+export function startFocus(taskId: string | null, label: string, friend?: { room: string; endsAt: number }) {
   const now = Date.now();
   useFocus.setState({
     phase: 'focus',
     taskId,
     label,
-    length: useSettings.getState().focusMinutes * 60,
+    length: friend ? Math.max(1, Math.round((friend.endsAt - now) / 1000)) : useSettings.getState().focusMinutes * 60,
     runningSince: now,
     banked: 0,
     startedAt: now,
+    room: friend?.room ?? newId(),
   });
 }
 

@@ -8,6 +8,7 @@ import { Empty } from '@/components/ui/controls';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { GrowTabs } from '@/features/goals/grow-tabs';
+import { HabitFriends, HabitInvites } from '@/features/social/together';
 import { haptic } from '@/hooks/haptics';
 import { useNow } from '@/hooks/use-now';
 import { useFormat, useT } from '@/i18n';
@@ -34,6 +35,7 @@ export default function HabitsScreen() {
       lead={t('habitsLead')}
       actions={isPhone ? <IconButton name="plus" size={22} label={t('newHabit')} onPress={add} /> : <Button small icon="plus" label={t('newHabit')} onPress={add} />}>
       <GrowTabs value="habits" />
+      <HabitInvites />
       {list.length === 0 && (
         <Empty title={t('noHabits')} detail={t('noHabitsHint')} action={<Button icon="plus" label={t('newHabit')} onPress={add} />} />
       )}
@@ -103,6 +105,7 @@ function HabitBlock({ habit, today }: { habit: Habit; today: DateKey }) {
           })}
         </View>
       </View>
+      <HabitFriends habit={habit} week={week} gap={isPhone ? 10 : 8} />
       <Heatmap
         color={color}
         level={(d) => habitLevel(habit, logs, d)}

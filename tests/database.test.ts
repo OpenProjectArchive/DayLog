@@ -26,6 +26,14 @@ const project = `
   grant usage on schema public to authenticated, anon;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   create publication supabase_realtime;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets, name text);
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as
+    $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+  grant usage on schema storage to authenticated, anon;
+  grant select, insert, update, delete on storage.objects to authenticated, anon;
 `;
 
 async function as<T = Record<string, unknown>>(who: string | null, sql: string, params: unknown[] = []) {
@@ -67,12 +75,14 @@ describe('synced rows', () => {
     tasks: make('tasks', 't', {
       start: 570, reminder: 10, order: 1.5,
       recurrence: { freq: 'weekly', interval: 1, weekdays: [1, 3], until: null },
+      steps: [{ id: 's1', title: '첫 단계' }], stepsDone: ['s1'],
     }),
     occurrences: make('occurrences', 't:2026-12-24', { skipped: true }),
-    habits: make('habits', 'h', { weekdays: [1, 2, 3] }),
+    habits: make('habits', 'h', { weekdays: [1, 2, 3], sharedId: '00000000-0000-4000-8000-0000000000aa' }),
     habitLogs: make('habitLogs', 'h:2026-12-24'),
     focusSessions: make('focusSessions', 'f', { startedAt: '2026-12-24T00:00:00.000Z' }),
-    reflections: make('reflections', 'r', { mood: 4, good: '좋은 하루 🌤' }),
+    reflections: make('reflections', 'r', { mood: 4, good: '좋은 하루 🌤', photo: 'a1-b2' }),
+    routines: make('routines', 'rt', { items: [{ id: 'i', title: '스트레칭', categoryId: 'c', start: 420, duration: 10 }] }),
   };
 
   it.each(Object.entries(samples))('%s come back as they were sent', async (name, entity) => {
@@ -166,6 +176,52 @@ describe('friends', () => {
     expect(await seen(cat, 'day_shares')).toBe(1);
   });
 
+  it('shows friends that a timer runs, and nobody else', async () => {
+    const room = '00000000-0000-4000-8000-0000000000b0';
+    await expect(as(ann, `select public.claim_notice($1, 'focus') as ok`, [ben])).resolves.toEqual([{ ok: false }]);
+    await as(ann, `insert into public.focus_now values ($1, $2, now() + interval '25 minutes')`, [ann, room]);
+    expect(await as(ben, 'select user_id, room from public.focus_now')).toEqual([{ user_id: ann, room }]);
+    expect(await seen(cat, 'focus_now')).toBe(0);
+    expect(await as(ann, `select public.claim_notice($1, 'focus') as ok`, [ben])).toEqual([{ ok: true }]);
+    await expect(as(ben, `insert into public.focus_now values ($1, $2, now())`, [cat, room])).rejects.toThrow(/row-level security/);
+    await expect(as(ben, `insert into public.focus_now values ($1, $2, now() + interval '3 days')`, [ben, room])).rejects.toThrow(/row-level security/);
+  });
+
+  it('keeps a shared habit among the people in it', async () => {
+    const habit = '00000000-0000-4000-8000-0000000000aa';
+    const member = (by: string, who: string, joined: boolean) =>
+      as(by, 'insert into public.shared_habit_members (habit_id, user_id, joined) values ($1, $2, $3)', [habit, who, joined]);
+    const day = (who: string) =>
+      as(who, `insert into public.shared_habit_days values ($1, $2, current_date, true) on conflict (habit_id, user_id, date) do update set done = excluded.done`, [habit, who]);
+
+    await as(ann, `insert into public.shared_habits (id, owner, title, color, weekdays, target) values ($1, $2, '산책', 'mint', '{1,2}', 1)`, [habit, ann]);
+    await member(ann, ann, true);
+    await member(ann, ben, false);
+    // Only friends can be asked, only by the owner, and nobody is signed up by someone else.
+    await expect(member(ann, cat, false)).rejects.toThrow(/row-level security/);
+    await expect(member(cat, cat, true)).rejects.toThrow(/row-level security/);
+    expect(await as(ann, `select public.claim_notice($1, 'habit') as ok`, [ben])).toEqual([{ ok: true }]);
+    await day(ann);
+    expect(await as(ben, 'select title from public.shared_habits')).toEqual([{ title: '산책' }]);
+    expect(await seen(ben, 'shared_habit_days')).toBe(0);
+    await expect(day(ben)).rejects.toThrow(/row-level security/);
+
+    await as(ben, 'update public.shared_habit_members set joined = true where habit_id = $1', [habit]);
+    await day(ben);
+    await day(ben);
+    expect(await seen(ann, 'shared_habit_days')).toBe(2);
+    for (const table of ['shared_habits', 'shared_habit_members', 'shared_habit_days']) expect(await seen(cat, table)).toBe(0);
+  });
+
+  it('leaves each other’s habits when the friendship ends', async () => {
+    await as(ben, 'delete from public.friendships');
+    expect(await seen(ben, 'shared_habits')).toBe(0);
+    expect(await as(ann, 'select user_id from public.shared_habit_members')).toEqual([{ user_id: ann }]);
+    expect(await seen(ben, 'focus_now')).toBe(0);
+    await as(ann, 'insert into public.friendships (requester, addressee) values ($1, $2)', [ann, ben]);
+    await as(ben, `update public.friendships set status = 'accepted'`);
+  });
+
   it('stops sharing when the friendship ends', async () => {
     await as(ann, `insert into public.activities (user_id, kind, title) values ($1, 'goal', 'Done')`, [ann]);
     expect(await seen(ben, 'activities')).toBe(1);
@@ -173,6 +229,15 @@ describe('friends', () => {
     expect(await seen(ben, 'activities')).toBe(0);
     expect(await seen(ann, 'day_shares')).toBe(0);
   });
+});
+
+it('keeps photos in their owner’s folder', async () => {
+  const put = (who: string, name: string) => as(who, `insert into storage.objects (bucket_id, name) values ('photos', $1)`, [name]);
+  await put(ann, `${ann}/p.jpg`);
+  await expect(put(ben, `${ann}/q.jpg`)).rejects.toThrow(/row-level security/);
+  await expect(put(ben, 'p.jpg')).rejects.toThrow(/row-level security/);
+  expect(await as(ben, 'select name from storage.objects')).toEqual([]);
+  expect(await as(ann, 'select name from storage.objects')).toHaveLength(1);
 });
 
 describe('accounts', () => {

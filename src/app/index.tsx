@@ -6,7 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { DayStrip } from '@/components/day-strip';
 import { Section } from '@/components/screen';
 import { Button, IconButton } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { Pressable } from '@/components/ui/pressable';
 import { Text } from '@/components/ui/text';
 import { initialScroll, Timeline, useHours } from '@/features/calendar/timeline';
@@ -88,7 +88,8 @@ function DayBody() {
         {date !== today && <Button small kind="secondary" label={t('today')} onPress={() => setDate(today)} />}
         {isPhone && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginRight: -10 }}>
-            <IconButton name="focus" size={22} label={t('focus')} onPress={() => router.navigate('/focus')} />
+            <IconButton name="search" size={21} label={t('search')} onPress={() => router.navigate('/search')} />
+            {date === today && <IconButton name="focus" size={22} label={t('focus')} onPress={() => router.navigate('/focus')} />}
             <Button small kind="plain" icon="planner" label={t('planner')} onPress={() => router.navigate('/planner')} />
           </View>
         )}
@@ -150,15 +151,11 @@ function DayBody() {
             items={items.filter((i) => i.task.categoryId === category.id)}
           />
         ))}
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => openSheet({ name: 'category' })}
-          style={({ hovered, pressed }) => [styles.addCategory, (hovered || pressed) && { backgroundColor: c.hover }]}>
-          <Icon name="plus" size={15} color={c.ink3} weight={2} />
-          <Text variant="smallStrong" tone="ink3">
-            {t('addCategory')}
-          </Text>
-        </Pressable>
+        <View style={styles.tools}>
+          <Tool icon="plus" label={t('addCategory')} onPress={() => openSheet({ name: 'category' })} />
+          {categories.length > 1 && <Tool icon="sort" label={t('reorderShort')} onPress={() => openSheet({ name: 'categories' })} />}
+          <Tool icon="routine" label={t('useRoutine')} onPress={() => openSheet({ name: 'routines', date })} />
+        </View>
       </Animated.View>
 
       {habits.length > 0 && (
@@ -188,6 +185,22 @@ function DayBody() {
       )}
       {!isDesktop && !isPhone && <View style={{ height: 20 }} />}
     </>
+  );
+}
+
+/** Quiet actions under the list. */
+function Tool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ hovered, pressed }) => [styles.tool, (hovered || pressed) && { backgroundColor: c.hover }]}>
+      <Icon name={icon} size={15} color={c.ink3} weight={2} />
+      <Text variant="smallStrong" tone="ink3">
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -233,7 +246,8 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 12, marginTop: 14 },
   overdue: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.md, paddingHorizontal: 10, marginHorizontal: -10, minHeight: 44, marginTop: 12 },
   overdueMark: { width: 4, height: 18, borderRadius: 2, marginHorizontal: 9 },
-  addCategory: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 11, height: 34, paddingHorizontal: 13, marginLeft: -10, marginTop: 14, borderRadius: 8 },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginLeft: -10, marginTop: 14 },
+  tool: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 34, paddingHorizontal: 10, borderRadius: 8 },
   closing: { flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: 1, marginTop: 34, paddingTop: 20 },
   period: { width: 16, height: 16, borderRadius: 8, borderWidth: 3, margin: 5 },
   pane: { width: 392, borderLeftWidth: 1 },

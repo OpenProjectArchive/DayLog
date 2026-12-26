@@ -21,5 +21,5 @@ export function useNow() {
       sub.remove();
     };
   }, []);
-  return { today: toKey(now), minutes: nowMinutes(now) };
+  return { today: toKey(now), minutes: nowMinutes(now), epoch: now.getTime() };
 }

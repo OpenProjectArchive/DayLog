@@ -8,6 +8,7 @@ import { useData } from '@/stores/data';
 import { useSession } from '@/stores/session';
 import { startOver } from '@/stores/start';
 
+import { photosWaiting } from './photos';
 import { unregisterPush } from './push';
 import { supabase } from './supabase';
 import { syncNow } from './sync';
@@ -77,7 +78,7 @@ export async function signInWithApple() {
 /** Uploads what is left, then clears this device. Refuses while something is still unsent. */
 export async function signOut(): Promise<'done' | 'unsent'> {
   await syncNow();
-  if (Object.keys(useData.getState().dirty).length > 0) return 'unsent';
+  if (Object.keys(useData.getState().dirty).length > 0 || photosWaiting().length > 0) return 'unsent';
   await unregisterPush();
   await client().auth.signOut({ scope: 'local' });
   startOver();

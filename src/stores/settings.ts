@@ -24,6 +24,8 @@ export type Settings = {
   reminders: boolean;
   eveningReminder: Minutes | null;
   shareDay: boolean;
+  /** Lets friends see that a focus timer is running, and join it. */
+  shareFocus: boolean;
   calendarIds: string[];
   onboarded: boolean;
 };
@@ -45,6 +47,7 @@ const defaults = (): Settings => ({
   reminders: false,
   eveningReminder: null,
   shareDay: false,
+  shareFocus: false,
   calendarIds: [],
   onboarded: false,
 });

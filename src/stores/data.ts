@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { newId } from '@/lib/id';
+import { upgradeTables } from '@/lib/upgrade';
 import type { Collections, CollectionName, Synced, Tables } from '@/types';
 
 import { appStorage, followOtherTabs } from './storage';
@@ -18,6 +19,7 @@ export const collectionNames: CollectionName[] = [
   'habitLogs',
   'focusSessions',
   'reflections',
+  'routines',
 ];
 
 export const emptyTables = (): Tables => ({
@@ -30,6 +32,7 @@ export const emptyTables = (): Tables => ({
   habitLogs: {},
   focusSessions: {},
   reflections: {},
+  routines: {},
 });
 
 export type DataState = {
@@ -53,7 +56,15 @@ const initial = (): DataState => ({
 });
 
 export const useData = create<DataState>()(
-  persist(initial, { name: NAME, version: 1, storage: appStorage<DataState>() }),
+  persist(initial, {
+    name: NAME,
+    version: 2,
+    storage: appStorage<DataState>(),
+    migrate: (saved) => {
+      const state = saved as DataState;
+      return { ...state, tables: upgradeTables(state.tables) };
+    },
+  }),
 );
 followOtherTabs(NAME, () => void useData.persist.rehydrate());
 
@@ -115,9 +126,22 @@ export function remove<K extends CollectionName>(collection: K, ...ids: string[]
   return () => write(null);
 }
 
-export function nextOrder(collection: 'categories' | 'tasks' | 'goals' | 'milestones' | 'habits') {
+export function nextOrder(collection: 'categories' | 'tasks' | 'goals' | 'milestones' | 'habits' | 'routines') {
   const rows = Object.values(useData.getState().tables[collection]) as { order: number }[];
   return rows.reduce((max, row) => Math.max(max, row.order), 0) + 1;
+}
+
+/** Writes a new list order, touching only the rows that moved. */
+export function reorder(collection: 'categories' | 'habits' | 'routines', ids: string[]) {
+  const table = useData.getState().tables[collection];
+  commit(
+    ids.flatMap((id, i) => {
+      const row = table[id];
+      return row && row.order !== i + 1
+        ? [{ collection, row: { ...row, order: i + 1, updatedAt: stamp(row.updatedAt) } } as Change]
+        : [];
+    }),
+  );
 }
 
 /** Applies rows from the server: newest `updatedAt` wins, unsent local changes included. */

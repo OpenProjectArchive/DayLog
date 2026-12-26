@@ -7,9 +7,12 @@ import { Chip, Field } from '@/components/ui/controls';
 import { Pressable } from '@/components/ui/pressable';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { ShareHabit } from '@/features/social/together';
 import { useFormat, useT } from '@/i18n';
 import { todayKey } from '@/lib/date';
+import { leaveHabit, sharedOf } from '@/services/together';
 import { insert, nextOrder, remove, update, useData } from '@/stores/data';
+import { useSocial } from '@/stores/social';
 import { closeSheet, showToast } from '@/stores/ui';
 import { type, useTheme } from '@/theme';
 
@@ -30,7 +33,7 @@ export function HabitSheet({ habitId }: { habitId?: string }) {
     if (!name) return;
     const fields = { title: name, color, weekdays, target };
     if (habit) update('habits', habit.id, fields);
-    else insert('habits', { ...fields, startDate: todayKey(), order: nextOrder('habits') });
+    else insert('habits', { ...fields, startDate: todayKey(), order: nextOrder('habits'), sharedId: null });
     close();
   };
 
@@ -45,6 +48,8 @@ export function HabitSheet({ habitId }: { habitId?: string }) {
               kind="danger"
               label={t('delete')}
               onPress={() => {
+                const shared = sharedOf(habit, useSocial.getState().shared);
+                if (shared) void leaveHabit(shared);
                 showToast(t('deleted'), remove('habits', habit.id));
                 close();
               }}
@@ -108,6 +113,7 @@ export function HabitSheet({ habitId }: { habitId?: string }) {
               <IconButton name="right" label={t('moreLabel')} onPress={() => setTarget(Math.min(20, target + 1))} style={{ backgroundColor: c.sunken }} />
             </View>
           </View>
+          {habit && <ShareHabit habit={habit} />}
         </>
       )}
     </Sheet>

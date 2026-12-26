@@ -60,7 +60,37 @@
         }
       ],
       ["expo-notifications", { "icon": "./assets/images/notification.png", "color": "#5B6FD6", "defaultChannel": "reminders" }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lets you add a photo to a day in your journal.",
+          "cameraPermission": "Lets you take a photo for a day in your journal.",
+          "microphonePermission": false
+        }
+      ],
       ["expo-secure-store", { "faceIDPermission": false }],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "Today",
+              "displayName": "Daylog",
+              "description": "Today's tasks, ready to tick off.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"],
+                "initialLayout": "./src/widgets/today-widget.tsx"
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "initialLayout": "./src/widgets/today-widget.android.tsx"
+              }
+            }
+          ]
+        }
+      ],
       "expo-apple-authentication",
       "expo-localization",
       "expo-sharing"

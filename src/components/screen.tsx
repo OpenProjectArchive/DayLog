@@ -9,7 +9,7 @@ import { IconButton } from './ui/button';
 import { Text } from './ui/text';
 
 /** Phone screens reached from another one rather than from the tab bar. */
-const nested = ['/insights', '/journal', '/focus', '/planner', '/settings'];
+const nested = ['/insights', '/journal', '/focus', '/planner', '/settings', '/search', '/review'];
 
 /** Page frame: consistent gutters, a title row, and room for the phone tab bar. */
 export function Screen({
