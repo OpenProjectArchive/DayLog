@@ -66,7 +66,12 @@ npx eas-cli build --profile development --platform android
 `eas init`이 넣어 주는 project ID가 있어야 친구 푸시 알림이 등록됩니다. iOS 빌드에는 Apple Developer 계정이 필요합니다.
 `.env.local`은 EAS로 올라가지 않으므로 두 값을 `npx eas-cli env:create`로도 등록하세요.
 
-웹은 `npx expo export -p web`으로 만든 `dist/`를 올립니다. 없는 주소를 `index.html`로 보내는 설정이 필요합니다(EAS Hosting은 자동).
+## 웹 배포 (GitHub Pages)
+
+`main`에 올리면 `.github/workflows/deploy-web.yml`이 웹 버전을 만들어 배포합니다. 처음 한 번은 저장소의 Settings → Pages에서 Source를 **GitHub Actions**로 바꿔야 합니다.
+Supabase를 연결한 뒤에는 Settings → Secrets and variables → Actions의 **Variables**에 `EXPO_PUBLIC_SUPABASE_URL`과 `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 추가하세요.
+
+다른 곳에는 `npx expo export -p web`으로 만든 `dist/`를 올립니다. 없는 주소를 `index.html`로 보내는 설정이 필요하고, 하위 폴더에 올릴 때는 `WEB_BASE_PATH`에 그 경로(예: `/DayLog`)를 넣고 만듭니다.
 
 ## 구조
 

@@ -30,7 +30,10 @@ export async function verifyCode(email: string, token: string) {
 }
 
 async function signInWithBrowser(provider: 'google' | 'apple') {
-  const redirectTo = Platform.OS === 'web' ? window.location.origin : Linking.createURL('/');
+  const redirectTo =
+    Platform.OS === 'web'
+      ? `${window.location.origin}${process.env.EXPO_BASE_URL ?? ''}/`
+      : Linking.createURL('/');
   const { data, error } = await client().auth.signInWithOAuth({
     provider,
     options: { redirectTo, skipBrowserRedirect: Platform.OS !== 'web' },

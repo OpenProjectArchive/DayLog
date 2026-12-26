@@ -1,5 +1,8 @@
 /* Lets every screen of Daylog open without a connection. The app keeps its own data; this keeps its files. */
 const CACHE = 'daylog';
+/** The folder this file is served from: '' at the top of a site, '/DayLog' on GitHub Pages. */
+const ROOT = new URL('.', self.location.href).pathname.slice(0, -1);
+const HOME = `${ROOT}/`;
 const FILE = /\/(?:_expo\/static|assets)\/[^"'\\ ?]+\.(?:js|css|woff2)/g;
 
 self.addEventListener('install', (event) => {
@@ -17,11 +20,11 @@ const collect = () => (collecting ??= download().finally(() => (collecting = nul
  */
 async function download() {
   const cache = await caches.open(CACHE);
-  const page = await fetch('/', { cache: 'no-cache' });
+  const page = await fetch(HOME, { cache: 'no-cache' });
   if (!page.ok) return;
   const wanted = new Set();
   const visit = async (text) => {
-    const found = [...new Set(text.match(FILE) ?? [])].filter((path) => !wanted.has(path));
+    const found = [...new Set(text.match(FILE) ?? [])].map((path) => ROOT + path).filter((path) => !wanted.has(path));
     found.forEach((path) => wanted.add(path));
     await Promise.all(
       found.map(async (path) => {
@@ -32,10 +35,10 @@ async function download() {
     );
   };
   await visit(await page.clone().text());
-  await cache.put('/', page);
+  await cache.put(HOME, page);
   for (const { url } of await cache.keys()) {
     const { pathname } = new URL(url);
-    if (pathname !== '/' && !wanted.has(pathname)) await cache.delete(url);
+    if (pathname !== HOME && !wanted.has(pathname)) await cache.delete(url);
   }
 }
 
@@ -57,14 +60,14 @@ async function page(event) {
     if (response.ok) event.waitUntil(refresh(response.clone(), cache));
     return response;
   } catch (error) {
-    const kept = await cache.match('/');
+    const kept = await cache.match(HOME);
     if (kept) return kept;
     throw error;
   }
 }
 
 async function refresh(response, cache) {
-  const kept = await cache.match('/');
+  const kept = await cache.match(HOME);
   if (!kept || (await kept.text()) !== (await response.text())) await collect().catch(() => {});
 }
 
@@ -73,7 +76,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') event.respondWith(page(event));
-  else if (url.pathname.search(FILE) === 0) event.respondWith(file(request));
+  else if (url.pathname.startsWith(HOME) && url.pathname.slice(ROOT.length).search(FILE) === 0) event.respondWith(file(request));
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -81,6 +84,6 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients
       .matchAll({ type: 'window' })
-      .then(([open]) => (open ? open.focus() : self.clients.openWindow('/'))),
+      .then(([open]) => (open ? open.focus() : self.clients.openWindow(HOME))),
   );
 });
