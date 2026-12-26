@@ -18,7 +18,7 @@ import { moveItem } from '@/stores/actions';
 import { useData } from '@/stores/data';
 import { useSettings } from '@/stores/settings';
 import { openSheet } from '@/stores/ui';
-import { motion, useTheme, withAlpha } from '@/theme';
+import { deep, motion, tint, useTheme, withAlpha } from '@/theme';
 import type { DateKey, DayItem, ExternalEvent, Minutes } from '@/types';
 
 export const GUTTER = 48;
@@ -285,13 +285,13 @@ function TaskBlock({
         { backgroundColor: c.surface },
         hovered && { opacity: 0.88 },
       ]}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(color, (scheme === 'dark' ? 0.24 : 0.14) * (item.done ? 0.5 : 1)) }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: tint(color, (scheme === 'dark' ? 0.24 : 0.14) * (item.done ? 0.5 : 1)) }]} />
       <View style={{ width: 3, backgroundColor: item.done ? withAlpha(color, 0.45) : color }} />
       <View style={[styles.blockText, roomy ? { paddingTop: 5 } : styles.blockShort, dense && { paddingHorizontal: 5 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4, flexShrink: 1 }}>
           {item.done && (
             <View style={{ flexShrink: 0, height: dense ? 14 : 18, justifyContent: 'center' }}>
-              <Icon name="check" size={dense ? 11 : 14} color={color} weight={2.8} />
+              <Icon name="check" size={dense ? 11 : 14} color={deep(color)} weight={2.8} />
             </View>
           )}
           <Text
@@ -322,7 +322,7 @@ function TaskBlock({
           <GestureDetector gesture={move} touchAction="none">
             <View style={styles.grip}>
               {[0, 1, 2].map((i) => (
-                <View key={i} style={{ width: 12, height: 1.5, borderRadius: 1, backgroundColor: color }} />
+                <View key={i} style={{ width: 12, height: 1.5, borderRadius: 1, backgroundColor: deep(color) }} />
               ))}
             </View>
           </GestureDetector>

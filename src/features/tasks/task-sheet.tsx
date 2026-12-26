@@ -7,10 +7,11 @@ import { Pressable } from '@/components/ui/pressable';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { MonthPicker } from '@/features/calendar/month-picker';
+import { NewCategory } from '@/features/settings/new-category';
 import { useFormat, useT } from '@/i18n';
 import { nowMinutes, todayKey, weekdayOf } from '@/lib/date';
 import { alive, byOrder } from '@/lib/day';
-import { addTask, defaultCategoryId, moveItem, skipItem, stopRepeating } from '@/stores/actions';
+import { addTask, categoryNamed, defaultCategoryId, moveItem, skipItem, stopRepeating } from '@/stores/actions';
 import { remove, update, useData } from '@/stores/data';
 import { closeSheet, showToast, type SheetName } from '@/stores/ui';
 import { type, useTheme } from '@/theme';
@@ -135,6 +136,7 @@ export function TaskSheet({ item, preset }: Omit<Extract<SheetName, { name: 'tas
                 onPress={() => set({ categoryId: category.id })}
               />
             ))}
+            <NewCategory onAdd={(name) => set({ categoryId: categoryNamed(name).id })} />
           </View>
 
           <View>

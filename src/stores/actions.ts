@@ -1,7 +1,7 @@
 import { addDays, todayKey } from '@/lib/date';
 import { alive, byOrder, habitLogId, itemsOn, occurrenceId } from '@/lib/day';
 import { habitCount } from '@/lib/stats';
-import type { CategoryColor } from '@/theme/tokens';
+import { categoryColors, type CategoryColor } from '@/theme/tokens';
 import type { DateKey, DayItem, Minutes, Occurrence, Reflection, Task } from '@/types';
 
 import { getTables, insert, nextOrder, remove, update, useData } from './data';
@@ -14,7 +14,7 @@ export function defaultCategoryId(): string {
   const first = alive(getTables().categories).sort(byOrder)[0];
   return (
     first?.id ??
-    insert('categories', { name: 'Daylog', color: 'periwinkle', order: 1, visibility: 'private' }).id
+    insert('categories', { name: 'Daylog', color: 'lilac', order: 1, visibility: 'private' }).id
   );
 }
 
@@ -117,18 +117,33 @@ export function tapHabit(habitId: string, date: DateKey) {
   );
 }
 
+/** The first colour no category uses yet; once all are taken, they come round again. */
+export const freshColor = (used: CategoryColor[]) =>
+  categoryColors.find((color) => !used.includes(color)) ?? categoryColors[used.length % categoryColors.length]!;
+
+/** Finds a category by name, or makes it. */
+export function categoryNamed(name: string) {
+  const list = alive(getTables().categories);
+  return (
+    list.find((k) => k.name.toLowerCase() === name.toLowerCase()) ?? addCategory(name, freshColor(list.map((k) => k.color)))
+  );
+}
+
 export function addCategory(name: string, color: CategoryColor) {
   return insert('categories', { name, color, order: nextOrder('categories'), visibility: 'private' });
 }
 
-/** Deletes a category and hands its tasks to another one. */
+/** Deletes a category and hands its tasks and goals to another one. */
 export function removeCategory(id: string, moveTo: string): () => void {
   const moved = alive(getTables().tasks).filter((t) => t.categoryId === id);
+  const goals = alive(getTables().goals).filter((g) => g.categoryId === id);
   for (const task of moved) update('tasks', task.id, { categoryId: moveTo });
+  for (const goal of goals) update('goals', goal.id, { categoryId: moveTo });
   const undo = remove('categories', id);
   return () => {
     undo();
     for (const task of moved) update('tasks', task.id, { categoryId: id });
+    for (const goal of goals) update('goals', goal.id, { categoryId: id });
   };
 }
 

@@ -8,19 +8,18 @@ import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useT } from '@/i18n';
 import { alive, byOrder } from '@/lib/day';
-import { addCategory, removeCategory } from '@/stores/actions';
+import { addCategory, freshColor, removeCategory } from '@/stores/actions';
 import { update, useData } from '@/stores/data';
 import { closeSheet, showToast } from '@/stores/ui';
-import { categoryColors, type } from '@/theme';
+import { type } from '@/theme';
 
 export function CategorySheet({ categoryId }: { categoryId?: string }) {
   const t = useT();
   const table = useData((s) => s.tables.categories);
   const list = alive(table).sort(byOrder);
   const category = categoryId ? table[categoryId] : undefined;
-  const unused = categoryColors.find((color) => !list.some((k) => k.color === color));
   const [name, setName] = useState(category?.name ?? '');
-  const [color, setColor] = useState(category?.color ?? unused ?? 'periwinkle');
+  const [color, setColor] = useState(category?.color ?? freshColor(list.map((k) => k.color)));
   const heir = list.find((k) => k.id !== categoryId);
 
   return (
@@ -56,9 +55,9 @@ export function CategorySheet({ categoryId }: { categoryId?: string }) {
         <>
           <Field placeholder={t('categoryPlaceholder')} value={name} onChangeText={setName} autoFocus={!category} maxLength={24} inputStyle={[type.heading, { minHeight: 52 }]} />
           <ColorPicker value={color} onChange={setColor} />
-          {category && heir && (
+          {category && (
             <Text variant="small" tone="ink3">
-              {t('categoryDeleteNote', { name: heir.name })}
+              {heir ? t('categoryDeleteNote', { name: heir.name }) : t('categoryLast')}
             </Text>
           )}
         </>

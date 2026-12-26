@@ -77,10 +77,10 @@ export function sampleTables(today: DateKey, language: Lang, now: Minutes = nowM
   };
 
   const categories: [string, Line, CategoryColor, 'friends' | 'private'][] = [
-    ['cat-research', ['연구', 'Research'], 'periwinkle', 'friends'],
-    ['cat-study', ['공부', 'Study'], 'amber', 'friends'],
-    ['cat-exercise', ['운동', 'Exercise'], 'teal', 'friends'],
-    ['cat-personal', ['개인', 'Personal'], 'coral', 'private'],
+    ['cat-research', ['연구', 'Research'], 'lilac', 'friends'],
+    ['cat-study', ['공부', 'Study'], 'butter', 'friends'],
+    ['cat-exercise', ['운동', 'Exercise'], 'mint', 'friends'],
+    ['cat-personal', ['개인', 'Personal'], 'peach', 'private'],
   ];
   categories.forEach(([id, name, color, visibility], i) =>
     put('categories', id, { name: say(name), color, order: i + 1, visibility }),
@@ -116,12 +116,12 @@ export function sampleTables(today: DateKey, language: Lang, now: Minutes = nowM
   put('goals', 'sample-goal-paper', {
     title: say(['학회 논문 제출', 'Submit the conference paper']),
     why: say(['졸업 논문의 첫 장이 될 연구라서', 'It becomes the first chapter of my thesis']),
-    color: 'periwinkle', categoryId: 'cat-research', startDate: addDays(today, -46), dueDate: addDays(today, 38), order: 1,
+    color: 'lilac', categoryId: 'cat-research', startDate: addDays(today, -46), dueDate: addDays(today, 38), order: 1,
   });
   put('goals', 'sample-goal-run', {
     title: say(['10km 쉬지 않고 달리기', 'Run 10 km without stopping']),
     why: say(['오래 앉아 있는 날에도 몸이 가벼웠으면 해서', 'So long days at a desk feel lighter']),
-    color: 'teal', categoryId: 'cat-exercise', startDate: addDays(today, -30), dueDate: addDays(today, 24), order: 2,
+    color: 'mint', categoryId: 'cat-exercise', startDate: addDays(today, -30), dueDate: addDays(today, 24), order: 2,
   });
   const steps: [string, Line, number, boolean][] = [
     ['sample-goal-paper', ['관련 연구 정리', 'Survey related work'], -34, true],
@@ -143,9 +143,9 @@ export function sampleTables(today: DateKey, language: Lang, now: Minutes = nowM
 
   // Habits
   const start = addDays(today, -118);
-  put('habits', 'sample-habit-walk', { title: say(['10분 산책', 'A ten-minute walk']), color: 'teal', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 1, startDate: start, order: 1 });
-  put('habits', 'sample-habit-water', { title: say(['물 네 잔', 'Four glasses of water']), color: 'azure', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 4, startDate: start, order: 2 });
-  put('habits', 'sample-habit-read', { title: say(['논문 한 편', 'One paper']), color: 'periwinkle', weekdays: [1, 2, 3, 4, 5], target: 1, startDate: start, order: 3 });
+  put('habits', 'sample-habit-walk', { title: say(['10분 산책', 'A ten-minute walk']), color: 'mint', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 1, startDate: start, order: 1 });
+  put('habits', 'sample-habit-water', { title: say(['물 네 잔', 'Four glasses of water']), color: 'sky', weekdays: [0, 1, 2, 3, 4, 5, 6], target: 4, startDate: start, order: 2 });
+  put('habits', 'sample-habit-read', { title: say(['논문 한 편', 'One paper']), color: 'lilac', weekdays: [1, 2, 3, 4, 5], target: 1, startDate: start, order: 3 });
 
   const planning = task(['내일 계획 세우기', 'Plan tomorrow'], 'cat-personal', start, 1290, {
     duration: 15, recurrence: { freq: 'daily', interval: 1, weekdays: [], until: null },
@@ -250,17 +250,17 @@ export function sampleFriends(today: DateKey, language: Lang, now: Minutes = now
     };
   };
   return [
-    friend('sample-minji', ['민지 (예시)', 'Mina (example)'], 'rose', [
-      [['아침 수영', 'Morning swim'], 'teal', 420, 60],
-      [['기획안 작성', 'Write the proposal'], 'azure', 570, 120],
-      [['팀 회의', 'Team meeting'], 'azure', 840, 60],
-      [['도자기 수업', 'Pottery class'], 'rose', 1140, 120],
+    friend('sample-minji', ['민지 (예시)', 'Mina (example)'], 'pink', [
+      [['아침 수영', 'Morning swim'], 'mint', 420, 60],
+      [['기획안 작성', 'Write the proposal'], 'sky', 570, 120],
+      [['팀 회의', 'Team meeting'], 'sky', 840, 60],
+      [['도자기 수업', 'Pottery class'], 'pink', 1140, 120],
     ], { cheer: 2, heart: 1, flame: 0 }),
-    friend('sample-doyun', ['도윤 (예시)', 'Theo (example)'], 'olive', [
-      [['알고리즘 문제 두 개', 'Two algorithm problems'], 'amber', 600, 90],
-      [['운영체제 강의', 'Operating systems lecture'], 'olive', 780, 90],
-      [['코드 리뷰', 'Code review'], 'periwinkle', 960, 60],
-      [['산책', 'A walk'], 'teal', 1260, 30],
+    friend('sample-doyun', ['도윤 (예시)', 'Theo (example)'], 'sage', [
+      [['알고리즘 문제 두 개', 'Two algorithm problems'], 'butter', 600, 90],
+      [['운영체제 강의', 'Operating systems lecture'], 'sage', 780, 90],
+      [['코드 리뷰', 'Code review'], 'lilac', 960, 60],
+      [['산책', 'A walk'], 'mint', 1260, 30],
     ], { cheer: 0, heart: 0, flame: 3 }),
   ];
 }

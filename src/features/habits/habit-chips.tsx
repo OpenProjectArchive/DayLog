@@ -12,7 +12,7 @@ import { alive, byOrder } from '@/lib/day';
 import { habitCount, isScheduled } from '@/lib/stats';
 import { tapHabit } from '@/stores/actions';
 import { useData } from '@/stores/data';
-import { radius, useTheme, withAlpha } from '@/theme';
+import { deep, radius, tint, useTheme, withAlpha } from '@/theme';
 import type { DateKey, Habit } from '@/types';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -28,7 +28,7 @@ function Ring({ ratio, color, done }: { ratio: number; color: string; done: bool
   return (
     <View style={styles.ring}>
       <Svg width={24} height={24} style={StyleSheet.absoluteFill}>
-        <Circle cx={12} cy={12} r={R} stroke={withAlpha(color, 0.25)} strokeWidth={3} fill="none" />
+        <Circle cx={12} cy={12} r={R} stroke={tint(color, 0.2)} strokeWidth={3} fill="none" />
         <AnimatedCircle
           animatedProps={props}
           cx={12}
@@ -42,7 +42,7 @@ function Ring({ ratio, color, done }: { ratio: number; color: string; done: bool
           transform="rotate(-90 12 12)"
         />
       </Svg>
-      {done && <Icon name="check" size={13} color={color} weight={2.8} />}
+      {done && <Icon name="check" size={13} color={deep(color)} weight={2.8} />}
     </View>
   );
 }
@@ -79,7 +79,7 @@ export function HabitChips({ date }: { date: DateKey }) {
             }}
             style={({ hovered, pressed }) => [
               styles.chip,
-              { borderColor: done ? withAlpha(color, 0.5) : c.line, backgroundColor: done ? withAlpha(color, 0.1) : hovered ? c.hover : 'transparent' },
+              { borderColor: done ? withAlpha(color, 0.5) : c.line, backgroundColor: done ? tint(color, 0.1) : hovered ? c.hover : 'transparent' },
               pressed && { transform: [{ scale: 0.97 }] },
             ]}>
             <Ring ratio={Math.min(1, count / habit.target)} color={color} done={done} />

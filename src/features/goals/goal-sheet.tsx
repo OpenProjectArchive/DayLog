@@ -25,7 +25,7 @@ export function GoalSheet({ goalId }: { goalId?: string }) {
   const [draft, setDraft] = useState({
     title: goal?.title ?? '',
     why: goal?.why ?? '',
-    color: goal?.color ?? ('periwinkle' as CategoryColor),
+    color: goal?.color ?? ('lilac' as CategoryColor),
     categoryId: goal?.categoryId ?? null,
     dueDate: goal?.dueDate ?? null,
   });

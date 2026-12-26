@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useFormat } from '@/i18n';
 import { clamp, diffDays } from '@/lib/date';
-import { useTheme, withAlpha } from '@/theme';
+import { tint, useTheme } from '@/theme';
 import type { DateKey, Goal, Milestone } from '@/types';
 
 /**
@@ -35,7 +35,7 @@ export function GoalTrack({
       accessibilityLabel={goal.title}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(ratio * 100) }}>
       <View style={styles.box}>
-        <View style={[styles.track, { backgroundColor: withAlpha(color, 0.18) }]} />
+        <View style={[styles.track, { backgroundColor: tint(color, 0.18) }]} />
         <View style={[styles.track, { right: undefined, width: `${ratio * 100}%`, backgroundColor: color }]} />
         {span &&
           steps

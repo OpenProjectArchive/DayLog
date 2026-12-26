@@ -20,7 +20,7 @@ import { useNow } from '@/hooks/use-now';
 import { useFormat, useT } from '@/i18n';
 import { alive, byOrder, overdueItems } from '@/lib/day';
 import { useData } from '@/stores/data';
-import { setDate, useUi } from '@/stores/ui';
+import { openSheet, setDate, useUi } from '@/stores/ui';
 import { radius, useInsets, useLayout, useTheme } from '@/theme';
 
 export default function TodayScreen() {
@@ -150,6 +150,15 @@ function DayBody() {
             items={items.filter((i) => i.task.categoryId === category.id)}
           />
         ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => openSheet({ name: 'category' })}
+          style={({ hovered, pressed }) => [styles.addCategory, (hovered || pressed) && { backgroundColor: c.hover }]}>
+          <Icon name="plus" size={15} color={c.ink3} weight={2} />
+          <Text variant="smallStrong" tone="ink3">
+            {t('addCategory')}
+          </Text>
+        </Pressable>
       </Animated.View>
 
       {habits.length > 0 && (
@@ -224,6 +233,7 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 12, marginTop: 14 },
   overdue: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.md, paddingHorizontal: 10, marginHorizontal: -10, minHeight: 44, marginTop: 12 },
   overdueMark: { width: 4, height: 18, borderRadius: 2, marginHorizontal: 9 },
+  addCategory: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 11, height: 34, paddingHorizontal: 13, marginLeft: -10, marginTop: 14, borderRadius: 8 },
   closing: { flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: 1, marginTop: 34, paddingTop: 20 },
   period: { width: 16, height: 16, borderRadius: 8, borderWidth: 3, margin: 5 },
   pane: { width: 392, borderLeftWidth: 1 },

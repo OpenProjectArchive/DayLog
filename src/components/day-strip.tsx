@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Rect } from 'react-native-svg';
 import { clock } from '@/lib/date';
 import { SLOTS, type Strip } from '@/lib/strip';
 import { useSettings } from '@/stores/settings';
-import { useTheme, withAlpha, type Palette } from '@/theme';
+import { deep, tint, useTheme, type Palette } from '@/theme';
 import type { Minutes } from '@/types';
 
 import { Text } from './ui/text';
@@ -81,14 +81,14 @@ export function DayStrip({
                 const cell = strip.cells[slot]!;
                 const h = cell.color ? full : full * 0.36;
                 const fill = cell.color
-                  ? withAlpha(cat(cell.color), cell.done ? 1 : 0.38)
+                  ? cell.done ? cat(cell.color) : tint(cat(cell.color), 0.27)
                   : daylight(slot, c);
                 return (
                   <Rect key={slot} x={x(slot)} y={height - h} width={bar} height={h} rx={bar / 2} fill={fill} />
                 );
               })}
               {strip.dots.map((dot, i) => (
-                <Circle key={i} cx={x(dot.slot) + bar / 2} cy={dotR + 0.5} r={dotR} fill={cat(dot.color)} />
+                <Circle key={i} cx={x(dot.slot) + bar / 2} cy={dotR + 0.5} r={dotR} fill={deep(cat(dot.color))} />
               ))}
               {nowX !== null && (
                 <>

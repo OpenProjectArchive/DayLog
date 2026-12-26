@@ -23,7 +23,8 @@ type UiState = {
 export const useUi = create<UiState>()(() => ({ date: todayKey(), sheet: null, toast: null }));
 
 export const setDate = (date: DateKey) => useUi.setState({ date });
-export const openSheet = (sheet: SheetName) => useUi.setState({ sheet });
+/** An older message would cover the new sheet's buttons on a phone, so it leaves. */
+export const openSheet = (sheet: SheetName) => useUi.setState({ sheet, toast: null });
 export const closeSheet = () => useUi.setState({ sheet: null });
 
 let toastId = 0;

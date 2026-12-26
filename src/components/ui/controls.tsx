@@ -11,7 +11,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { haptic } from '@/hooks/haptics';
-import { motion, radius, type, useTheme, withAlpha } from '@/theme';
+import { motion, radius, tint, type, useTheme, withAlpha } from '@/theme';
 
 import { Icon, type IconName } from './icon';
 import { Pressable } from './pressable';
@@ -219,7 +219,7 @@ export function Meter({ ratio, color, height = 4, label }: { ratio: number; colo
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(ratio * 100) }}
-      style={{ height, borderRadius: height, backgroundColor: withAlpha(color, 0.18), overflow: 'hidden' }}>
+      style={{ height, borderRadius: height, backgroundColor: tint(color, 0.18), overflow: 'hidden' }}>
       <Animated.View style={[{ height, borderRadius: height, backgroundColor: color }, style]} />
     </View>
   );

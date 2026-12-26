@@ -21,7 +21,7 @@ export function HabitSheet({ habitId }: { habitId?: string }) {
   const { c, accent } = useTheme();
   const habit = useData((s) => (habitId ? s.tables.habits[habitId] : undefined));
   const [title, setTitle] = useState(habit?.title ?? '');
-  const [color, setColor] = useState(habit?.color ?? 'teal');
+  const [color, setColor] = useState(habit?.color ?? 'mint');
   const [weekdays, setWeekdays] = useState(habit?.weekdays ?? EVERY);
   const [target, setTarget] = useState(habit?.target ?? 1);
 

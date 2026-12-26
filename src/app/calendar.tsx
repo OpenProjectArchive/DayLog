@@ -22,7 +22,7 @@ import { useCalendars } from '@/stores/calendars';
 import { useData } from '@/stores/data';
 import { useSettings } from '@/stores/settings';
 import { openSheet, setDate, showToast, useUi } from '@/stores/ui';
-import { useInsets, useLayout, useTheme, withAlpha } from '@/theme';
+import { deep, useInsets, useLayout, useTheme, withAlpha } from '@/theme';
 import type { DateKey, DayItem, ExternalEvent } from '@/types';
 
 type Mode = 'month' | 'week' | 'day';
@@ -297,7 +297,7 @@ function MonthCell({
 function LineMark({ done, color }: { done: boolean; color: string }) {
   return (
     <View style={{ width: 11, alignItems: 'center' }}>
-      {done ? <Icon name="check" size={11} color={color} weight={3} /> : <View style={{ width: 3, height: 11, borderRadius: 2, backgroundColor: color }} />}
+      {done ? <Icon name="check" size={11} color={deep(color)} weight={3} /> : <View style={{ width: 3, height: 11, borderRadius: 2, backgroundColor: color }} />}
     </View>
   );
 }

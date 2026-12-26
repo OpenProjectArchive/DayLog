@@ -95,7 +95,11 @@ export const accents: Record<AccentName, Record<Scheme, Accent>> = {
   },
 };
 
+/** Offered first. Each is a soft version of the vivid colour at the same place in the second half. */
+const pastels = ['lilac', 'peach', 'mint', 'butter', 'lavender', 'sage', 'sky', 'pink'] as const;
+
 export const categoryColors = [
+  ...pastels,
   'periwinkle',
   'coral',
   'teal',
@@ -107,8 +111,19 @@ export const categoryColors = [
 ] as const;
 export type CategoryColor = (typeof categoryColors)[number];
 
-/** Order and values checked for colour-vision separation and 3:1 contrast on each surface. */
+/**
+ * The vivid eight have 3:1 contrast on each surface. The pastels do not on white, so there they never
+ * draw a tick or a small mark: `deep` gives the darker partner for those.
+ */
 export const categoryHex: Record<CategoryColor, Record<Scheme, string>> = {
+  lilac: { light: '#A3B0F2', dark: '#A0ACEC' },
+  peach: { light: '#F9C9AA', dark: '#F4C5A8' },
+  mint: { light: '#6FC0A8', dark: '#69B8A1' },
+  butter: { light: '#F4D680', dark: '#EDCF7C' },
+  lavender: { light: '#CC9ADF', dark: '#C695D8' },
+  sage: { light: '#C6DB93', dark: '#BFD48E' },
+  sky: { light: '#82BAED', dark: '#7DB3E5' },
+  pink: { light: '#F09AB0', dark: '#E994A9' },
   periwinkle: { light: '#5B6FD6', dark: '#7F90EA' },
   coral: { light: '#D9714E', dark: '#DE7F5C' },
   teal: { light: '#2F9E8A', dark: '#35A691' },
@@ -156,3 +171,23 @@ export function withAlpha(hex: string, alpha: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
+
+const partners = new Map<string, string>([
+  [categoryHex.lilac.light, '#4C5DC0'],
+  [categoryHex.peach.light, '#B0552F'],
+  [categoryHex.mint.light, '#17705E'],
+  [categoryHex.butter.light, '#8A5F0C'],
+  [categoryHex.lavender.light, '#834699'],
+  [categoryHex.sage.light, '#587323'],
+  [categoryHex.sky.light, '#22669C'],
+  [categoryHex.pink.light, '#AD3A56'],
+]);
+
+/** The colour for ticks and small marks: a pastel's darker partner, any other colour as it is. */
+export const deep = (hex: string) => partners.get(hex) ?? hex;
+
+/** A tick drawn on top of a filled colour. */
+export const onFill = (hex: string, scheme: Scheme) => partners.get(hex) ?? (scheme === 'dark' ? '#11131B' : '#FFFFFF');
+
+/** A pale wash of a colour. Pastels need more of themselves to show at all on white. */
+export const tint = (hex: string, alpha: number) => withAlpha(hex, partners.has(hex) ? Math.min(1, alpha * 1.8) : alpha);

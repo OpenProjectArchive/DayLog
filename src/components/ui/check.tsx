@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { motion, useTheme, withAlpha } from '@/theme';
+import { deep, motion, onFill, tint, useTheme } from '@/theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const LENGTH = 20;
@@ -91,7 +91,7 @@ export function Check({ done, color, size = 22, quiet }: { done: boolean; color:
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { borderRadius: corner, backgroundColor: withAlpha(color, scheme === 'dark' ? 0.22 : 0.14) },
+            { borderRadius: corner, backgroundColor: tint(color, scheme === 'dark' ? 0.22 : 0.14) },
             tintStyle,
           ]}
         />
@@ -110,7 +110,7 @@ export function Check({ done, color, size = 22, quiet }: { done: boolean; color:
         <AnimatedPath
           animatedProps={tickProps}
           d="M6.5 12.6l3.8 3.8 7.3-8.2"
-          stroke={scheme === 'dark' ? '#11131B' : '#FFFFFF'}
+          stroke={onFill(color, scheme)}
           strokeWidth={2.3}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -121,7 +121,7 @@ export function Check({ done, color, size = 22, quiet }: { done: boolean; color:
           <AnimatedPath
             animatedProps={restTickProps}
             d="M6.5 12.6l3.8 3.8 7.3-8.2"
-            stroke={color}
+            stroke={deep(color)}
             strokeWidth={2.4}
             strokeLinecap="round"
             strokeLinejoin="round"

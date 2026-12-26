@@ -7,6 +7,7 @@ import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Chip, Field, Segmented } from '@/components/ui/controls';
 import { Text } from '@/components/ui/text';
+import { NewCategory } from '@/features/settings/new-category';
 import { useT } from '@/i18n';
 import type { Strip } from '@/lib/strip';
 import { useSession } from '@/stores/session';
@@ -24,13 +25,13 @@ function useExample(): Strip {
       for (let i = from; i < to; i++) cells[i] = { color, done };
       if (done) dots.push({ slot: to - 1, color });
     };
-    block(15, 16, 'teal', true);
-    block(18, 21, 'periwinkle', true);
-    block(22, 24, 'periwinkle', true);
-    block(27, 30, 'amber', true);
-    block(32, 34, 'azure', false);
-    block(37, 39, 'teal', false);
-    block(42, 43, 'coral', false);
+    block(15, 16, 'mint', true);
+    block(18, 21, 'lilac', true);
+    block(22, 24, 'lilac', true);
+    block(27, 30, 'butter', true);
+    block(32, 34, 'sky', false);
+    block(37, 39, 'mint', false);
+    block(42, 43, 'peach', false);
     return { cells, dots };
   }, []);
 }
@@ -45,6 +46,14 @@ export function Welcome() {
   const language = useSettings((s) => s.language);
   const [name, setName] = useState('');
   const [chosen, setChosen] = useState<Starter[]>(['research', 'personal']);
+  const [own, setOwn] = useState<string[]>([]);
+
+  const addOwn = (title: string) => {
+    const same = (other: string) => other.toLowerCase() === title.toLowerCase();
+    const starter = starters.find((s) => same(t(`cat_${s.key}`)));
+    if (starter) setChosen([...new Set([...chosen, starter.key])]);
+    else if (!own.some(same)) setOwn([...own, title]);
+  };
 
   return (
     <ScrollView
@@ -101,11 +110,15 @@ export function Welcome() {
                   onPress={() => setChosen(chosen.includes(s.key) ? chosen.filter((k) => k !== s.key) : [...chosen, s.key])}
                 />
               ))}
+              {own.map((title) => (
+                <Chip key={title} label={title} selected onRemove={() => setOwn(own.filter((o) => o !== title))} />
+              ))}
+              <NewCategory onAdd={addOwn} />
             </View>
           </View>
           <Field label={t('nameOptional')} value={name} onChangeText={setName} maxLength={30} autoComplete="given-name" style={{ maxWidth: 320 }} />
           <View style={styles.actions}>
-            <Button label={t('begin')} onPress={() => begin(name, chosen)} style={isPhone ? { width: '100%' } : { minWidth: 150 }} />
+            <Button label={t('begin')} onPress={() => begin(name, chosen, own)} style={isPhone ? { width: '100%' } : { minWidth: 150 }} />
             <Button kind={isPhone ? 'secondary' : 'plain'} label={t('loadSample')} onPress={loadSample} style={isPhone && { width: '100%' }} />
             {status === 'signedOut' && (
               <Button kind="plain" label={t('haveAccount')} onPress={() => openSheet({ name: 'account' })} style={isPhone && { width: '100%' }} />
